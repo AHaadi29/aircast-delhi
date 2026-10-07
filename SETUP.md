@@ -9,9 +9,13 @@ A virtual environment ("venv") is a private box of Python packages just for this
 project, so it can't clash with your other projects.
 
 ```powershell
-python -m venv .venv
+py -3.11 -m venv .venv
 .venv\Scripts\activate
 ```
+
+We ask for **3.11** on purpose: LightGBM and SHAP don't publish ready-made Windows
+packages ("wheels") for Python 3.14 yet, so a 3.14 venv tries to build them from
+source and fails.
 
 You should now see `(.venv)` at the start of the terminal line.
 If PowerShell blocks the activate script, run this once and try again:

@@ -132,6 +132,71 @@ now, while the project is small, so expanding later is easy.
 
 ---
 
+## Phase 0, Step 8: Fixes found during setup
+
+**Files:** `pytest.ini`, `SETUP.md`
+
+Two things broke the first time Phase 0 was run end to end on Windows. Both are
+worth understanding, because both are really about *how Python finds things*.
+
+### 1. `pytest -q` could not import our own code
+
+The documented command failed on both test files:
+
+```
+ModuleNotFoundError: No module named 'src'
+```
+
+The confusing part: `python -m pytest -q` worked perfectly. The difference is one
+line in Python's rulebook:
+
+- `python -m pytest` adds **the folder you are standing in** to `sys.path`
+  (Python's list of places to look for code), so `from src.utils.aqi import ...` works.
+- The bare `pytest` command does **not**. Pytest only adds the folder each *test*
+  file lives in, which is `tests/` - and `src/` is not inside `tests/`.
+
+So the tests were never broken; Python simply could not see our package. The fix is
+`pytest.ini`, a settings file pytest reads automatically whenever you run it here:
+
+```ini
+[pytest]
+pythonpath = .
+testpaths = tests
+```
+
+- `pythonpath = .` means "also look in the project root", so both commands work now.
+- `testpaths = tests` stops pytest from wandering into `.venv` or `notebooks`.
+
+**Concept: `sys.path`.** An `import` can only find code that is on Python's search
+path. Most "module not found" errors are not missing files - they are files Python
+was never told to look for. Checking `sys.path` is usually the fastest way to tell
+the two apart.
+
+**Interview check:** *"Why would `pytest` fail while `python -m pytest` passes?"*
+→ `-m` puts the current directory on `sys.path`; the bare command does not.
+
+### 2. Python 3.14 was too new for our ML packages
+
+This laptop's default `python` is 3.14, but the venv was built with `py -3.11`
+instead, and SETUP.md now says so.
+
+LightGBM and SHAP ship **wheels**: pre-built, ready-to-install packages, compiled
+per Python version and per operating system. When a Python version is very new, those
+wheels do not exist yet, so `pip` falls back to building from source - which needs a
+C++ compiler most beginners do not have installed, and produces a wall of errors that
+has nothing to do with your code.
+
+Picking a slightly older Python (3.11) sidesteps all of it. The project only requires
+3.10+, so nothing is lost.
+
+**Concept: version pinning as risk management.** Newest is not safest. For a stack
+you depend on rather than develop, choose the version your libraries already support.
+
+**Interview check:** *"Why not just use the newest Python?"* → wheel availability;
+the newest release often has no pre-built packages for the scientific stack yet.
+
+---
+
 ## ✅ Your Phase 0 to-do (see SETUP.md)
 
 - [ ] Create `.venv` and install `requirements.txt`
