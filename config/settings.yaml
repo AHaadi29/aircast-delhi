@@ -1,0 +1,42 @@
+# Project-wide settings. Changing a value here changes behaviour everywhere,
+# so we never "hard-code" numbers deep inside the code.
+
+timezone: Asia/Kolkata          # everything is converted to IST during cleaning
+
+# Which cities the pipeline runs for. Cities and their stations are defined
+# in config/stations.yaml. Start with Delhi; add more later by listing them here.
+active_cities: [delhi]
+
+# History we train on (2019 onward gives several winters, incl. the 2020 lockdown)
+history_start: "2019-01-01"
+
+# Forecast horizons in days: D+1 = tomorrow, D+2, D+3
+horizons: [1, 2, 3]
+
+# The forecast is "issued" at this hour (IST) every day
+issue_hour: 6
+
+# Box around Punjab + Haryana for counting crop-fire hotspots.
+# This smoke mainly reaches North Indian cities (Delhi, Lucknow); the model
+# learns that it barely matters for Mumbai or Bengaluru.
+# Order is west, south, east, north (what the NASA FIRMS API expects)
+fire_bbox: [73.8, 27.6, 77.6, 32.6]
+
+# Hourly weather variables we request from Open-Meteo
+weather_variables:
+  - temperature_2m
+  - relative_humidity_2m
+  - precipitation
+  - wind_speed_10m
+  - wind_direction_10m
+
+# Data-quality rules used in cleaning (see guide Section 8.5)
+cleaning:
+  pm25_min: 0
+  pm25_max: 1000
+  max_gap_hours_to_fill: 3
+  min_valid_hours_per_day: 16
+  stuck_sensor_hours: 12
+
+# Alert when the forecast AQI is at or above this value (201 = "Poor")
+alert_aqi_threshold: 201

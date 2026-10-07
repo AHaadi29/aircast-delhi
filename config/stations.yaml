@@ -1,0 +1,91 @@
+# Cities and their monitoring stations.
+#
+# The project is multi-city by design: one shared model learns from every
+# active city (city and station are features), so it can learn general rules
+# (low wind = trapped pollution) as well as each city's own "personality".
+#
+# Only cities listed in settings.yaml -> active_cities are used.
+# Station coordinates are approximate for now; in Phase 1 we look each one up
+# in OpenAQ, fill in its real `openaq_id` and replace the coordinates.
+
+cities:
+  delhi:
+    name: Delhi
+    lat: 28.61          # city centre: used for weather + CAMS requests
+    lon: 77.21
+    climate_note: "Inland, crop-fire smoke from Punjab/Haryana, winter inversions"
+    stations:
+      - key: anand_vihar
+        name: Anand Vihar
+        lat: 28.647
+        lon: 77.316
+        openaq_id: null   # filled in Phase 1
+        why_chosen: "Busiest bus terminal + highway, usually Delhi's worst"
+      - key: ito
+        name: ITO
+        lat: 28.629
+        lon: 77.241
+        openaq_id: null
+        why_chosen: "Central traffic junction"
+      - key: lodhi_road
+        name: Lodhi Road
+        lat: 28.592
+        lon: 77.227
+        openaq_id: null
+        why_chosen: "Green, residential: a 'cleaner' reference"
+      - key: punjabi_bagh
+        name: Punjabi Bagh
+        lat: 28.674
+        lon: 77.131
+        openaq_id: null
+        why_chosen: "West Delhi, first to get smoke on NW winds"
+      - key: rk_puram
+        name: R.K. Puram
+        lat: 28.563
+        lon: 77.187
+        openaq_id: null
+        why_chosen: "South Delhi residential"
+      - key: dwarka
+        name: Dwarka Sector 8
+        lat: 28.571
+        lon: 77.072
+        openaq_id: null
+        why_chosen: "South-west, near the airport"
+      - key: rohini
+        name: Rohini
+        lat: 28.733
+        lon: 77.120
+        openaq_id: null
+        why_chosen: "North-west Delhi"
+      - key: okhla
+        name: Okhla Phase-2
+        lat: 28.531
+        lon: 77.271
+        openaq_id: null
+        why_chosen: "Industrial area"
+
+  # ---- Next cities (stations get picked from OpenAQ once Delhi works) ----
+  mumbai:
+    name: Mumbai
+    lat: 19.076
+    lon: 72.878
+    climate_note: "Coastal: sea breeze clears air by day; monsoon washes it out"
+    stations: []
+  bengaluru:
+    name: Bengaluru
+    lat: 12.972
+    lon: 77.594
+    climate_note: "Plateau, milder pollution, traffic + construction dust"
+    stations: []
+  kolkata:
+    name: Kolkata
+    lat: 22.573
+    lon: 88.364
+    climate_note: "Indo-Gangetic plain, bad winters like Delhi, humid"
+    stations: []
+  lucknow:
+    name: Lucknow
+    lat: 26.847
+    lon: 80.947
+    climate_note: "Indo-Gangetic plain, downwind of crop fires, severe winters"
+    stations: []

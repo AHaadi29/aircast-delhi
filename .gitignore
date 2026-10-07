@@ -1,0 +1,21 @@
+# Secrets: NEVER commit real keys
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Big data files (we re-download them; only small ones are committed)
+data/raw/*
+data/processed/*
+data/features/*
+!data/**/.gitkeep
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db
