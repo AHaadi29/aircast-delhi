@@ -77,12 +77,16 @@ def download_history_to_parquet(start: str, end: str | None = None) -> None:
         out_dir.mkdir(parents=True, exist_ok=True)
 
         for year in range(int(start[:4]), int(end[:4]) + 1):
+            path = out_dir / f"weather_{year}.parquet"
+            if path.exists() and year < date.today().year:
+                print(f"[{city}] weather {year}: already downloaded, skipping")
+                continue  # past years never change, so don't download them twice
             y_start = max(start, f"{year}-01-01")
             y_end = min(end, f"{year}-12-31")
             print(f"[{city}] downloading weather {y_start} -> {y_end} ...")
             df = fetch_weather_history(y_start, y_end, city=city)
             df["city"] = city
-            df.to_parquet(out_dir / f"weather_{year}.parquet", index=False)
+            df.to_parquet(path, index=False)
             print(f"  saved {len(df):,} hourly rows")
 
 

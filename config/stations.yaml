@@ -19,49 +19,49 @@ cities:
         name: Anand Vihar
         lat: 28.647
         lon: 77.316
-        openaq_id: null   # filled in Phase 1
+        openaq_id: 235   # set by find_openaq_stations.py
         why_chosen: "Busiest bus terminal + highway, usually Delhi's worst"
       - key: ito
         name: ITO
         lat: 28.629
         lon: 77.241
-        openaq_id: null
+        openaq_id: 5613   # set by find_openaq_stations.py
         why_chosen: "Central traffic junction"
       - key: lodhi_road
         name: Lodhi Road
         lat: 28.592
         lon: 77.227
-        openaq_id: null
+        openaq_id: 5634   # set by find_openaq_stations.py
         why_chosen: "Green, residential: a 'cleaner' reference"
       - key: punjabi_bagh
         name: Punjabi Bagh
         lat: 28.674
         lon: 77.131
-        openaq_id: null
+        openaq_id: 50   # set by find_openaq_stations.py
         why_chosen: "West Delhi, first to get smoke on NW winds"
       - key: rk_puram
         name: R.K. Puram
         lat: 28.563
         lon: 77.187
-        openaq_id: null
+        openaq_id: 17   # set by find_openaq_stations.py
         why_chosen: "South Delhi residential"
       - key: dwarka
         name: Dwarka Sector 8
         lat: 28.571
         lon: 77.072
-        openaq_id: null
+        openaq_id: 6931   # set by find_openaq_stations.py
         why_chosen: "South-west, near the airport"
       - key: rohini
         name: Rohini
         lat: 28.733
         lon: 77.120
-        openaq_id: null
+        openaq_id: 10831   # set by find_openaq_stations.py
         why_chosen: "North-west Delhi"
       - key: okhla
         name: Okhla Phase-2
         lat: 28.531
         lon: 77.271
-        openaq_id: null
+        openaq_id: 8239   # set by find_openaq_stations.py
         why_chosen: "Industrial area"
 
   # ---- Next cities (stations get picked from OpenAQ once Delhi works) ----

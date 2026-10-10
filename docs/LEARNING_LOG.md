@@ -208,3 +208,101 @@ the newest release often has no pre-built packages for the scientific stack yet.
 
 **Next: Phase 1.** Find our stations' OpenAQ IDs, download PM2.5 history from the S3 archive,
 download weather history, and make your first chart of Delhi's winter spikes.
+
+---
+
+# Phase 1: Get the data
+
+## Phase 1, Step 1: Finding our stations in OpenAQ
+
+**Files:** `src/ingest/openaq.py` (part 1), `scripts/find_openaq_stations.py`
+
+**The problem:** our `stations.yaml` has station *names* and *rough* coordinates, but to
+download data we need each station's **OpenAQ id** (a number like 2178).
+
+**How it works:**
+1. One API call: "every PM2.5 location within 25 km of Delhi's centre" (25 km is the API's maximum).
+   The full list is saved to `config/openaq_candidates_delhi.csv`. Open it in VS Code to see
+   every station that exists.
+2. For each of our stations, `match_station()` picks the best candidate:
+   - must be **within 2 km** (distance computed with the **haversine formula**, since the Earth is round,
+     so you can't just subtract coordinates)
+   - prefer a **name match** ("Anand Vihar" inside "Anand Vihar, New Delhi - DPCC")
+   - then the **longest history** (earliest first reading), then still reporting recently
+   - if nothing is close, return `None` instead of guessing. Wrong data is worse than no data.
+3. With `--write`, the ids are written into `stations.yaml` by editing the text, not re-saving
+   the YAML, because re-saving would delete all our comments.
+
+**A bug the tests caught:** a simple "is this text inside that text" check would match
+"ITO" inside "mon**ITO**ring". So we compare whole words, and only allow the
+spaces-removed comparison ("RK Puram" vs "R K Puram") for multi-word names.
+
+**Concept: defensive matching.** Real-world names are messy. Be strict, and show the human the result to check.
+
+**Interview check:** *"How did you map your stations to the data source?"*
+
+---
+
+## Phase 1, Step 2: Downloading years of history
+
+**Files:** `src/ingest/openaq.py` (part 2), `scripts/download_history.py`
+
+**Where the data lives:** OpenAQ publishes everything on **AWS S3** (Amazon's file storage), in a public
+bucket. No AWS account needed: we make "unsigned" requests. Files are organised as
+`records/csv.gz/locationid=<ID>/year=<YYYY>/month=<MM>/`, **one small gzip CSV per station per day**.
+
+**Making it fast and safe:**
+- ~365 files per station per year → we download **16 at a time in parallel** (`ThreadPoolExecutor`).
+- S3 lists at most 1,000 files per request → we use a **paginator** to get them all.
+- Each finished year is saved as a **Parquet** file. Re-running **skips finished years**, so you can stop
+  with Ctrl+C and resume. The current year is always refreshed because it keeps growing.
+- All timestamps are converted to **IST**, so pollution and weather line up hour by hour.
+- Weather comes from the script you built in Phase 0, now also skipping finished years.
+
+**Concept: idempotent jobs.** Running a job twice gives the same result as running it once. It's essential
+for anything that runs automatically every day (Phase 5).
+
+---
+
+## Phase 1, Step 3: First look at the data
+
+**File:** `scripts/plot_pm25_history.py` → `docs/figures/`
+
+- Quick cleaning: drop impossible values, and only trust a day's average if it has **≥ 16 valid hours**
+  (rules from `settings.yaml`). Full cleaning comes in Phase 2.
+- **City value = median of stations each day.** The median ignores one broken station; the mean wouldn't.
+- Chart 1: daily PM2.5 over the years, a 30-day average line, faint AQI category bands, Diwali marked.
+- Chart 2: average PM2.5 by month: the "winter problem" in one picture.
+- Prints a **coverage report**: how many readings and good days per station. Always check this before
+  modelling; a station with huge gaps can mislead the model.
+
+**Concept: exploratory data analysis (EDA).** Look at the data before you model it. These charts go in your README.
+
+---
+
+## Phase 1, Step 4: What the real data taught us (run on 2026-10-10)
+
+**Files:** `src/ingest/openaq.py`, `scripts/plot_pm25_history.py`, `tests/test_openaq_matching.py`,
+`docs/run_notes/2026-10-10_phase1-download.md` (all the numbers)
+
+Running the code against the real API and archive found three things the code had assumed wrongly:
+
+1. **Duplicate stations.** OpenAQ lists Okhla twice: a dead entry (17 days of 2018 data) and the live one.
+   Our "earliest start wins" rule picked the dead one. **Fix:** `match_station()` now prefers a station
+   that is *still reporting* before it compares history length.
+2. **The data is not hourly.** Most readings come every 15 minutes. The "≥ 16 valid hours per day" rule was
+   counting *readings*, so a day with only 4 hours of data passed. **Fix:** `hourly_mean()` averages to
+   clock hours first. Good-day counts dropped 5 to 17%.
+3. **Huge gaps.** OpenAQ has no Indian government data from Nov 2022 to Feb 2025, and it splits each
+   physical station across several ids, so three of our stations start only in Feb 2025. The first part
+   can't be fixed from OpenAQ; the second can (download the sibling ids and stitch). **Chart fix:** the
+   line now breaks at gaps instead of drawing a straight line across two missing years.
+
+**Result:** winter is clearly visible. Average November is 221 µg/m³ against 38 in July (5.9x).
+
+**Concept: validate your assumptions against real data.** "Hourly" and "one id per station" were both
+written in the docs and both wrong. Tests only check what you thought to test; a coverage report checks reality.
+
+**Interview check:** *"What data quality problems did you find, and how did you find them?"*
+
+**Check question:** why would counting 15-minute readings as "hours" make a station look more reliable than it is?
