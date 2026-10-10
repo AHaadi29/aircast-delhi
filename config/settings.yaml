@@ -34,6 +34,7 @@ weather_variables:
 cleaning:
   pm25_min: 0
   pm25_max: 1000
+  drop_zero_readings: true      # exactly 0 means the sensor was offline, not clean air
   max_gap_hours_to_fill: 3
   min_valid_hours_per_day: 16
   stuck_sensor_hours: 12

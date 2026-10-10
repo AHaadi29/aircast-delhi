@@ -32,7 +32,14 @@ explain in interviews as if he built it himself. So:
     OpenCity's 2017-2023 files are the AQI index, not PM2.5; kept in `data/raw/external/`, unused.
   - Optional later: stitch OpenAQ sibling ids to recover 2019-22 at Anand Vihar, Punjabi Bagh,
     R.K. Puram and ITO (ids in the run notes). Not needed to start Phase 2.
-- Then Phase 2: `src/process/clean.py` + exploration notebooks (guide Sections 8.5, 16).
+- **Not downloaded yet (guide Phase 1):** NASA FIRMS fire counts and CAMS forecasts. Needed for the
+  "fires vs PM2.5" chart and for Phase 3 features.
+- **Phase 2 (clean and explore): step 1 done 2026-10-10.** `pytest -q` → 51 passed.
+  - `src/process/clean.py` + `scripts/clean_data.py` write `data/processed/pm25_hourly.parquet` and
+    `pm25_daily.parquet` (9,788 good station-days). Report: `docs/run_notes/2026-10-10_phase2-cleaning.md`.
+  - Exactly-0 readings are sensor faults; `drop_zero_readings` in `settings.yaml` removes them.
+  - **Next:** exploration notebooks and the 5-6 story charts (guide Section 16): winter peaks, Diwali
+    spikes, wind vs PM2.5, fires vs PM2.5 (needs FIRMS first). Look at the charts together.
 
 ## Environment and rules
 - Windows. Python **3.11** venv in `.venv`; always use `.venv\Scripts\python`.

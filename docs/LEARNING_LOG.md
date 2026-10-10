@@ -345,3 +345,44 @@ new one is safe to use; a strange disagreement (like a clean 5.5-hour shift) poi
 
 **Check question:** if we had kept the `+0000` label and converted to IST, each reading would be stamped
 5.5 hours late. Why would that quietly damage the model even though no error appears?
+
+---
+
+## Phase 2, Step 1: Cleaning the data (2026-10-10)
+
+**Files:** `src/process/clean.py`, `scripts/clean_data.py`, `tests/test_clean.py`,
+`config/settings.yaml` (new rule `drop_zero_readings`)
+
+**Where it sits:** box 2, CLEANING. Raw readings go in; a trusted hourly table and a trusted daily
+average come out, saved to `data/processed/`. The daily average is the **target**, the number the
+model will learn to predict, so these rules decide what counts as "the truth".
+
+**The five steps, in order:**
+1. **Drop impossible values:** below 0, above 1,000, or exactly 0.
+2. **Average to hours:** the readings come every 15 minutes.
+3. **Remove a stuck sensor:** the same value for 12+ hours in a row is a frozen sensor, not real air.
+4. **Fill short gaps:** a gap of 3 hours or less is filled by **interpolation** (a straight line between
+   the readings on either side). Longer gaps stay empty; we don't invent data.
+5. **Daily average:** midnight to midnight IST, kept only if the day has **at least 16 valid hours**.
+
+**What the real data showed:** every "stuck" run was the value 0.0. Sensors report zero when they are
+offline. The 12-hour rule caught the long runs but 396 shorter zero-hours slipped through, nearly all at
+ITO and Lodhi Road. Delhi's cleanest 1% of hours are still about 7 µg/m³, so exactly 0 is never real.
+We added the rule `drop_zero_readings`.
+
+**Result:** 9,788 good station-days. Daily PM2.5 runs from 5.7 (Okhla, a July monsoon day) to 688
+(Punjabi Bagh, 18 Nov 2024). Numbers per station: `docs/run_notes/2026-10-10_phase2-cleaning.md`.
+
+**Why order matters:** we remove bad values *before* filling gaps. The other way round, a frozen "0"
+would be used as a neighbour to draw the straight line from, spreading the error into good hours.
+
+**Concept: interpolation.** Estimating a missing value from its neighbours. Safe for short gaps, because
+air changes gradually over an hour or two; unsafe for long ones.
+
+**Concept: a "valid day" threshold.** Pollution peaks at night and dips in the afternoon. A day averaged
+from only afternoon readings would look far cleaner than it was, so we refuse to average a thin day.
+
+**Interview check:** *"How did you handle missing and bad sensor data?"*
+
+**Check question:** why do we leave a 2-day gap empty instead of interpolating across it, when we happily
+fill a 2-hour gap?
