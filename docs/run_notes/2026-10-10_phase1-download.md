@@ -90,3 +90,59 @@ have data. `pm25_by_month_delhi.png` averages over whichever years exist, so it 
    a. accept the hole and train on 2019-22 plus 2025-26;
    b. fill it from another source (CPCB's own CAAQM portal has it, but needs manual downloads);
    c. add the US Embassy station (8118) as a ninth, continuous station.
+
+## 6. Second source found: CPCB files on OpenCity (2026-10-10)
+
+Dataset: https://data.opencity.in/dataset/delhi-hourly-air-quality-reports (source: CPCB CAAQM,
+public domain). 16 files for our 8 stations saved to `data/raw/external/` (git-ignored).
+
+**2024-25 files: real PM2.5, 15-minute, all 8 stations. This fills 2024.**
+
+| Station | Good days 2024 | Good days 2025 | Match with OpenAQ 2025 (same timestamps) |
+|---|---|---|---|
+| Anand Vihar | 300 | 343 | 25,177 readings, 100% identical |
+| Dwarka Sector 8 | 366 | 359 | 26,181 readings, 100% identical |
+| ITO | 349 | 344 | 24,206 readings, 100% identical |
+| Lodhi Road (IMD) | 364 | 295 | 14,730 readings, 98.9% identical |
+| Okhla Phase-2 | 361 | 354 | 26,050 readings, 100% identical |
+| Punjabi Bagh | 357 | 338 | 24,597 readings, 100% identical |
+| R.K. Puram | 352 | 345 | 24,570 readings, 100% identical |
+| Rohini | 355 | 363 | 23,174 readings, 100% identical |
+
+**Timestamp trap:** the `Timestamp` column says `+0000` (UTC) but the clock time is really IST.
+Read as UTC, the match with OpenAQ is poor (correlation 0.74 at ITO); read as IST it is exact.
+The loader must drop the `+0000` label and treat the time as IST.
+
+**2017-2023 files: NOT PM2.5.** They are a day x hour grid of hourly **AQI index** values
+(capped at 500), about 90% complete for 2019 to 2023 at every station. At ITO 2019-20 the value is
+within 2 points of the PM2.5 sub-index in 49% of hours and at or above it in 86%, which fits an
+overall AQI (the highest sub-index across pollutants, so PM10 sometimes sets it). It cannot be
+turned back into PM2.5 exactly.
+
+**Where this leaves the gap:** 2024 is now filled with real PM2.5 for all 8 stations.
+Nov 2022 to Dec 2023 still has no PM2.5; only the AQI index exists for it.
+
+## 7. After joining OpenAQ + CPCB (`load_station_readings`)
+
+2024-25 CSVs now live in `data/raw/cpcb/csv/`, converted to `data/raw/cpcb/<station>/<year>.parquet`
+by `scripts/download_cpcb_history.py`. The 2017-2023 AQI files stay in `data/raw/external/`, unused.
+Where both sources have the same moment, OpenAQ's reading is kept.
+
+Good days per station per year (≥16 valid hours):
+
+| Station | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 | Total |
+|---|---|---|---|---|---|---|---|---|---|
+| Anand Vihar | 0 | 0 | 0 | 0 | 0 | 300 | 343 | 229 | 872 |
+| ITO | 146 | 16 | 0 | 0 | 0 | 349 | 362 | 244 | 1,117 |
+| Lodhi Road | 113 | 186 | 114 | 17 | 0 | 364 | 297 | 234 | 1,325 |
+| Punjabi Bagh | 0 | 0 | 0 | 0 | 0 | 357 | 342 | 241 | 940 |
+| R.K. Puram | 0 | 0 | 0 | 0 | 0 | 352 | 356 | 244 | 952 |
+| Dwarka Sector 8 | 176 | 141 | 87 | 67 | 0 | 366 | 359 | 249 | 1,445 |
+| Rohini | 159 | 130 | 82 | 37 | 0 | 355 | 364 | 246 | 1,373 |
+| Okhla Phase-2 | 151 | 136 | 91 | 77 | 0 | 361 | 354 | 245 | 1,415 |
+
+Worst day: 2024-11-18 (604 µg/m³, median of stations). Average November 231 vs July 39 µg/m³ (6.0x).
+
+Decision (Abdulhaadi, 2026-10-10): accept the Nov 2022 to Dec 2023 hole for now.
+Still open: stitch the OpenAQ sibling ids to recover 2019 to 2022 at Anand Vihar, Punjabi Bagh,
+R.K. Puram and ITO (section 4, cause 2).

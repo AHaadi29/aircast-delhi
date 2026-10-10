@@ -306,3 +306,42 @@ written in the docs and both wrong. Tests only check what you thought to test; a
 **Interview check:** *"What data quality problems did you find, and how did you find them?"*
 
 **Check question:** why would counting 15-minute readings as "hours" make a station look more reliable than it is?
+
+---
+
+## Phase 1, Step 5: A second source to fill the gap (2026-10-10)
+
+**Files:** `src/ingest/cpcb.py`, `src/ingest/readings.py`, `scripts/download_cpcb_history.py`,
+`tests/test_cpcb.py`, `config/stations.yaml` (new `opencity_resource` ids)
+
+**What:** OpenAQ has nothing for Nov 2022 to Feb 2025. OpenCity republishes CPCB's own station files:
+one CSV per station with 15-minute PM2.5 for all of 2024 and 2025. We download those 8 files, convert
+them to the same table layout as OpenAQ, and join the two into one series per station.
+
+**How we knew we could trust it:** both sources cover 2025, so we compared them reading by reading.
+Seven stations are 100% identical and Lodhi Road is 98.9%. They are the same measurements, published twice.
+
+**The trap we caught:** the file labels its times `+0000` (UTC), but the clock time is really IST.
+Read as UTC, the two sources looked only loosely related (correlation 0.74). Shifted by 5.5 hours, they
+matched exactly. The loader throws away the false label and marks the time as IST.
+
+**Joining:** `load_station_readings()` reads both sources and drops readings for the same moment, keeping
+OpenAQ's. Without that, every 2025 reading would be counted twice.
+
+**Result (good days per station):** 2024 went from 0 to 300-366 at all 8 stations. Totals are now
+872 to 1,445 good days per station (before: 519 to 1,014).
+
+**Still missing:** Nov 2022 to Dec 2023. OpenCity's 2017-2023 files turned out to be the hourly AQI
+*index* (capped at 500), not PM2.5, and an index can't be turned back into a concentration. We accepted
+this hole for now. The model sees two full winters (2024-25, 2025-26) plus parts of 2019 to 2022.
+
+**Concept: schema alignment.** Two sources describe the same thing in different layouts. Convert both to
+one agreed layout at the door (ingestion), so nothing later needs to know where a reading came from.
+
+**Concept: cross-validating sources.** Where two sources overlap, compare them. Agreement tells you the
+new one is safe to use; a strange disagreement (like a clean 5.5-hour shift) points to a specific bug.
+
+**Interview check:** *"Your main data source had a two-year hole. What did you do?"*
+
+**Check question:** if we had kept the `+0000` label and converted to IST, each reading would be stamped
+5.5 hours late. Why would that quietly damage the model even though no error appears?

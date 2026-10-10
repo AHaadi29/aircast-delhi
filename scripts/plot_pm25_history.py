@@ -23,8 +23,9 @@ import matplotlib.dates as mdates  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from src.config import ACTIVE_CITIES, CALENDAR_DIR, RAW_DIR, ROOT, SETTINGS, STATIONS, get_city  # noqa: E402
+from src.config import ACTIVE_CITIES, CALENDAR_DIR, ROOT, SETTINGS, STATIONS, get_city  # noqa: E402
 from src.ingest.openaq import hourly_mean  # noqa: E402
+from src.ingest.readings import load_station_readings  # noqa: E402
 from src.utils.aqi import AQI_CATEGORIES  # noqa: E402
 
 FIG_DIR = ROOT / "docs" / "figures"
@@ -42,11 +43,10 @@ def load_daily_pm25(city_key: str) -> pd.DataFrame:
     rules = SETTINGS["cleaning"]
     frames = []
     for s in [s for s in STATIONS if s["city"] == city_key]:
-        files = sorted((RAW_DIR / "openaq" / s["key"]).glob("*.parquet"))
-        if not files:
+        df = load_station_readings(s["key"])      # OpenAQ + CPCB, duplicates removed
+        if df.empty:
             print(f"  ! no data for {s['name']}")
             continue
-        df = pd.concat([pd.read_parquet(f) for f in files])
         df = df[(df["parameter"] == "pm25") & df["value"].between(rules["pm25_min"], rules["pm25_max"])]
         # Readings come every 15 minutes, so average to hours first; otherwise
         # "16 valid hours" would really mean 16 readings = only 4 hours.

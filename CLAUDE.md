@@ -20,14 +20,18 @@ explain in interviews as if he built it himself. So:
 
 ## Status
 - Phase 0 (setup): done. 2 commits.
-- **Phase 1 (get the data): run and committed on 2026-10-10, but the data has big gaps.**
-  Numbers and causes: `docs/run_notes/2026-10-10_phase1-download.md`. `pytest -q` → 35 passed.
-  - OpenAQ has no Indian government data from Nov 2022 to Feb 2025 (archive and API both checked).
-  - Anand Vihar, Punjabi Bagh, R.K. Puram start only in Feb 2025, and ITO is missing 2021-22,
-    because their 2018-22 data sits under sibling OpenAQ ids (listed in the run notes).
-  - Archive readings are every 15 minutes, not hourly; use `hourly_mean()` before counting hours.
-- **Waiting on Abdulhaadi's decision** (see "Open decision" in the run notes): stitch sibling ids
-  for 2019-22, and how to handle the 2023-24 hole. Decide before starting Phase 2.
+- **Phase 1 (get the data): done for now, committed 2026-10-10.** `pytest -q` → 40 passed.
+  Numbers: `docs/run_notes/2026-10-10_phase1-download.md`.
+  - Two PM2.5 sources: OpenAQ (2019-22 partial, Feb 2025 onward, and the daily updates) and CPCB
+    files from OpenCity (all of 2024 and 2025, `src/ingest/cpcb.py`). They agree reading for
+    reading in 2025. **Always load history with `load_station_readings()`** (`src/ingest/readings.py`),
+    which joins both and removes the overlap.
+  - CPCB file timestamps say `+0000` but are really IST; the loader handles it.
+  - Readings are every 15 minutes, not hourly; use `hourly_mean()` before counting hours.
+  - **Accepted hole:** Nov 2022 to Dec 2023 has no PM2.5 anywhere we found (Abdulhaadi's decision).
+    OpenCity's 2017-2023 files are the AQI index, not PM2.5; kept in `data/raw/external/`, unused.
+  - Optional later: stitch OpenAQ sibling ids to recover 2019-22 at Anand Vihar, Punjabi Bagh,
+    R.K. Puram and ITO (ids in the run notes). Not needed to start Phase 2.
 - Then Phase 2: `src/process/clean.py` + exploration notebooks (guide Sections 8.5, 16).
 
 ## Environment and rules
