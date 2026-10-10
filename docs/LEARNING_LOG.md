@@ -386,3 +386,77 @@ from only afternoon readings would look far cleaner than it was, so we refuse to
 
 **Check question:** why do we leave a 2-day gap empty instead of interpolating across it, when we happily
 fill a 2-hour gap?
+
+---
+
+## Phase 1, Step 6: Crop-fire data from NASA (2026-10-10)
+
+**Files:** `src/ingest/firms.py`, `src/process/fires.py`, `scripts/download_fires.py`, `tests/test_fires.py`
+
+**What:** NASA's FIRMS service lists every fire its satellites detect. We download every "hotspot" inside
+a box around Punjab and Haryana since 2019, then count them per day → `data/processed/fires_daily.parquet`.
+
+**Three things the real data taught us:**
+
+1. **A rate limit.** The key allows 5,000 "transactions" per 10 minutes, and one request over a big box
+   costs about ten. Six years in, NASA started refusing requests. **Fix:** on a refusal the downloader
+   asks how much quota is left; if it is used up it waits a minute and tries again, otherwise it stops
+   with the real error.
+2. **A satellite outage looks like "no fires".** The Suomi-NPP satellite reported nothing from 28 Apr to
+   2 Jun 2026 and on 4-6 Nov 2024, in the middle of both burning seasons. A second satellite (NOAA-20)
+   saw thousands of fires on those days. **Fix:** download both and use the **higher** count each day.
+   Suomi-NPP was silent on 32 busy fire days; NOAA-20 covered all of them.
+3. **UTC dates put night fires on the wrong day.** The satellite's night pass is about 20:00 UTC, which
+   is 01:30 the *next* morning in India. We convert each hotspot's time to IST before counting.
+
+We also skip "low confidence" hotspots, which are often sun glint or a hot roof.
+
+**Concept: rate limiting and back-off.** Free APIs cap how fast you may ask. A good client notices,
+waits and retries by itself, so a long download finishes unattended.
+
+**Concept: missing is not zero.** A sensor that is off and a true reading of zero look the same in the
+data. This is the third time it has come up (PM2.5 zeros, the OpenAQ hole, now satellites). Whenever a
+value is 0, ask whether something was measured and found nothing, or nothing was measured.
+
+**Security note:** the FIRMS key is part of the request URL, so the code never prints a URL or lets one
+appear in an error message.
+
+**Interview check:** *"How did you make your data downloads robust?"*
+
+---
+
+## Phase 2, Step 2: Exploring the data (2026-10-10)
+
+**Files:** `notebooks/01_explore_pm25.ipynb`, `02_weather_vs_pollution.ipynb`, `03_fires_analysis.ipynb`,
+`src/utils/plotting.py` (shared chart style) → charts in `docs/figures/`
+
+**What:** before modelling we look for patterns. Each pattern becomes a feature in Phase 3.
+
+| Finding | Number | Feature it becomes |
+|---|---|---|
+| Stations differ | Anand Vihar averages 64% more than Lodhi Road (128 vs 78) | station as a feature |
+| Winter nights are worst | 252 at 11 PM vs 148 at 4 PM | recent hourly values |
+| Diwali spike lasts 2 days | about 125 before, 278 on Diwali and the day after (2.2x) | festival flag with a window |
+| Calm days are dirty | 220 under 4 km/h vs 107 over 13 km/h (Oct to Feb) | forecast wind speed |
+| Rain cleans the air | 112 on rainy days vs 170 on dry ones (only 48 rainy days) | forecast rainfall |
+| Two burning seasons | May and Oct-Nov | fire counts |
+| Fires + north-west wind | over 500 fires: 209 with NW wind vs 162 without | fires × NW wind |
+
+**Being honest about the fires result:** more fires go with dirtier air, but the link is moderate
+(correlation 0.35) and the wind-direction effect is not consistent across groups. Fires also peak just
+as the weather turns cold and still, so part of the pattern is the season, not the smoke.
+
+**Concept: compare like with like.** We compared windy and calm days *inside* October to February. Mixing
+in summer would have confused two things, wind and season. The same idea is why stations are compared
+only on days when all eight reported.
+
+**Concept: correlation is not causation.** Two things rising together doesn't prove one causes the other;
+a third thing (here, November) can drive both.
+
+**Concept: median vs mean.** The Diwali chart's "typical year" is the median of the years, so the odd
+year (2020, when rain cleared the air in a day) doesn't drag the line.
+
+**Interview check:** *"What did you learn from the data before you built the model?"*
+
+**Check question:** we compared calm and windy days only within October to February. What wrong conclusion
+might we have drawn if we had used the whole year?

@@ -27,12 +27,7 @@ from src.config import ACTIVE_CITIES, CALENDAR_DIR, ROOT, SETTINGS, STATIONS, ge
 from src.ingest.openaq import hourly_mean  # noqa: E402
 from src.ingest.readings import load_station_readings  # noqa: E402
 from src.utils.aqi import AQI_CATEGORIES  # noqa: E402
-
-FIG_DIR = ROOT / "docs" / "figures"
-
-# Chart colours (from a colour-blind-checked palette): one accent, neutral greys
-SURFACE, INK, INK_2, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e6e5e0"
-ACCENT, DAILY = "#2a78d6", "#b9b8b1"
+from src.utils.plotting import ACCENT, CONTEXT, FIG_DIR, GRID, INK, INK_2, SURFACE, style  # noqa: E402
 
 # PM2.5 values (µg/m³) where each AQI category ends, matching src/utils/aqi.py
 PM25_BAND_TOPS = [30, 60, 90, 120, 250]
@@ -62,16 +57,6 @@ def load_daily_pm25(city_key: str) -> pd.DataFrame:
     return out
 
 
-def style(ax) -> None:
-    ax.set_facecolor(SURFACE)
-    for side in ("top", "right", "left"):
-        ax.spines[side].set_visible(False)
-    ax.spines["bottom"].set_color(GRID)
-    ax.tick_params(colors=INK_2, labelsize=9, length=0)
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
-
-
 def plot_history(city_name: str, daily: pd.DataFrame, city_key: str) -> Path:
     # typical station each day; asfreq("D") puts back the missing dates as
     # empty, so a long gap shows as a break instead of a misleading straight line
@@ -90,7 +75,7 @@ def plot_history(city_name: str, daily: pd.DataFrame, city_key: str) -> Path:
                 fontsize=8, color=INK_2, va="center")
         bottom = band_top
 
-    ax.plot(city_daily.index, city_daily.values, color=DAILY, linewidth=0.8, label="Daily average")
+    ax.plot(city_daily.index, city_daily.values, color=CONTEXT, linewidth=0.8, label="Daily average")
     ax.plot(smooth.index, smooth.values, color=ACCENT, linewidth=2, label="30-day average")
 
     # Mark Diwali each year
