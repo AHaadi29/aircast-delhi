@@ -460,3 +460,41 @@ year (2020, when rain cleared the air in a day) doesn't drag the line.
 
 **Check question:** we compared calm and windy days only within October to February. What wrong conclusion
 might we have drawn if we had used the whole year?
+
+---
+
+## Phase 1, Step 2d: CAMS forecasts, the physics model to beat (2026-11-04)
+
+**Files:** `src/ingest/cams.py`, `src/process/cams.py`, `scripts/download_cams.py`, `tests/test_cams.py`,
+`cams:` block in `config/settings.yaml` → `data/raw/cams/delhi/`, `data/processed/cams_daily.parquet`
+
+**What:** hourly PM2.5 and PM10 from CAMS (Copernicus's global physics model), from Open-Meteo, for each
+of the 8 stations since August 2022, averaged to one value per station per IST day. The script also saves
+today's live forecast (D+0 to D+3), tagged with the date it was issued.
+
+**Why:** CAMS has two jobs (guide Sections 6.3 and 9):
+1. **Baseline:** a professional forecaster to compare against. "Our model beats a physics model" is a
+   much stronger claim than "our model beats guessing".
+2. **Feature:** the model gets CAMS's opinion as one more clue (a *hybrid* of physics and ML).
+
+**First look** (full tables in `docs/run_notes/2026-11-04_phase1-cams.md`): in winter CAMS rises and
+falls with the real values (correlation 0.7) but is about **80 µg/m³ too low** on average. In monsoon it
+is too high. So CAMS has the right shape but the wrong level for Delhi, and ML can learn that correction.
+
+**Concept: physics model vs ML model.** CAMS simulates the atmosphere with equations for wind, chemistry
+and emissions over a 45 km grid. It doesn't know a bus terminal is next to Anand Vihar. Our ML model
+learns from each station's own history. Each has what the other lacks, so we use both.
+
+**Concept: "as issued" vs "best available" forecasts.** Open-Meteo's history keeps the newest CAMS run
+for each hour, so for a past day it is close to a same-day forecast. At 6 AM we only have older runs for
+D+1 to D+3, which are less accurate. So the history is an *optimistic* baseline. To be honest, we label
+it that way and start saving each day's live forecast now (`--snapshot`), which builds a true D+1..D+3
+record over time.
+
+**Concept: grid cells.** CAMS gives one value per 45 km square. Delhi's 8 stations fall in two squares,
+so some stations get identical CAMS values. That's why CAMS alone can't tell stations apart.
+
+**Interview check:** *"Why include a physics model like CAMS if you're building an ML model?"*
+
+**Check question:** if we trained with Open-Meteo's CAMS history but at forecast time could only use a
+3-day-old CAMS run, would the model trust CAMS too much or too little? Why?

@@ -38,7 +38,14 @@ explain in interviews as if he built it himself. So:
     Suomi-NPP alone has outages that look like zero fires (e.g. 28 Apr to 2 Jun 2026).
   - FIRMS quota is 5,000 transactions per 10 minutes; the downloader waits by itself. A full
     re-download takes about 30 minutes. Never print a FIRMS URL: the key is in it.
-- **Still not downloaded (guide Phase 1):** CAMS forecasts (the baseline to beat, and a feature).
+- **CAMS (guide Phase 1): downloaded 2026-11-04.** `src/ingest/cams.py`, `src/process/cams.py`,
+    `scripts/download_cams.py` → `data/processed/cams_daily.parquet` (8 stations, Aug 2022 onward).
+    Numbers: `docs/run_notes/2026-11-04_phase1-cams.md`.
+  - Open-Meteo's CAMS history is "best available" (close to same-day), not as issued 1-3 days ahead:
+    an **optimistic** baseline. Label it so.
+  - `scripts/download_cams.py --snapshot` saves the live forecast with its issue date
+    (`cams_issued_daily.parquet`, with `lead_days`). Run it daily to build an honest archive.
+  - In winter CAMS is about 80 µg/m³ too low (correlation 0.7); in monsoon it is too high.
 - **Phase 2 (clean and explore): done 2026-10-10.** `pytest -q` → 58 passed.
   - `src/process/clean.py` + `scripts/clean_data.py` write `data/processed/pm25_hourly.parquet` and
     `pm25_daily.parquet` (9,788 good station-days). Report: `docs/run_notes/2026-10-10_phase2-cleaning.md`.
@@ -48,7 +55,7 @@ explain in interviews as if he built it himself. So:
   - To run notebooks, put the venv first on PATH (activate it). Otherwise the kernel starts
     Anaconda's Python and dies with "Bad file descriptor".
 - **Next: Phase 3** (features + baselines, guide Sections 8, 9, 16): `src/features/build.py` with the
-  no-leakage test, then persistence / climatology baselines. Download CAMS first (`src/ingest/cams.py`).
+  no-leakage test, then persistence / climatology / CAMS baselines.
 
 ## Environment and rules
 - Windows. Python **3.11** venv in `.venv`; always use `.venv\Scripts\python`.
