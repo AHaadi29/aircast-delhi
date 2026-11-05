@@ -550,3 +550,52 @@ stitched history. Live, both are forecasts and slightly worse, so live accuracy 
 **Interview check:** *"How did you make sure your model wasn't cheating by looking at the future?"*
 
 **Check question:** why does persistence get worse from D+1 to D+3, but climatology doesn't?
+
+---
+
+## Phase 4, Step 1: First ML models, linear regression and LightGBM (2026-11-06)
+
+**Files:** `src/models/train.py`, `scripts/train_models.py`, `tests/test_train.py`, `models:` in
+`config/settings.yaml`. Numbers: `docs/run_notes/2026-11-06_phase4-first-models.md`.
+
+**What:** two ML models, one of each per horizon, trained on 2019 → Sep 2024 and scored on the validation
+year (Oct 2024 → Sep 2025) on the same rows as the baselines:
+
+| Validation | MAE D+1 | MAE D+2 | MAE D+3 |
+|---|---|---|---|
+| Best baseline | 32.8 | 36.9 | 37.0 |
+| Linear regression | 38.7 | 39.3 | 40.7 |
+| **LightGBM** | **25.4** | **27.1** | **27.9** |
+
+LightGBM misses by about 25% less than the best baseline, and wins at every station and in winter
+(43.0 vs 59.3).
+
+**Why:** this is the core of the project, the step where the model learns from the clues.
+
+**Concept: linear regression.** Prediction = a weighted sum of the features (w1 × wind + w2 × yesterday + ...).
+It's simple and explainable, but it can't learn "low wind matters a lot in winter and barely in monsoon".
+That's an *interaction*, and here it made linear worse than plain persistence.
+
+**Concept: gradient boosting (LightGBM).** It builds many small decision trees ("if wind < 4 and month
+is Dec, then ..."). Each new tree is trained on the mistakes the earlier trees still make. Trees learn
+interactions naturally and handle missing values by themselves.
+
+**Concept: log target.** We train on log(1 + PM2.5) and convert back with exp(x) − 1. Without it, a
+few 500 µg/m³ days would dominate training.
+
+**Concept: early stopping and overfitting.** Adding trees keeps improving the score on training data,
+but past a point the model starts *memorising* it (overfitting). So we watch the validation score and
+stop when it hasn't improved for 100 trees. D+1 stopped at 401 trees; D+3 at 146. D+3 is harder to
+predict, so there is less real pattern to learn and the model starts memorising sooner.
+
+**Concept: why the test year stays locked.** Every choice we make by looking at a score (trees,
+settings, features) tunes the model a little to that data. Validation is for making choices; test is
+looked at once at the end, so its number is honest.
+
+**What the model relies on most** (gain importance, D+1): season (`doy_cos`, 41%), temperature range
+(12%, a sign of night-time inversions), the last 24 hours (11%), then humidity and wind.
+
+**Interview check:** *"Why did LightGBM beat linear regression so clearly on this problem?"*
+
+**Check question:** early stopping chose the number of trees by watching the validation year. Why
+does that make the validation score slightly too optimistic, and what do we do about it?

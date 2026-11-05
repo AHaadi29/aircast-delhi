@@ -63,8 +63,14 @@ explain in interviews as if he built it himself. So:
     29.8/32.7/34.4, climatology 31.1/31.1/30.8, CAMS 57.8/58.0/58.5. Results table is in `README.md`.
     Numbers: `docs/run_notes/2026-11-05_phase3-features-baselines.md`.
   - Not built: `pm10_last24h` (no PM10 in cleaned data), `blh_min` (not downloaded).
-- **Next: Phase 4** (guide Sections 9, 10, 16): linear regression, then LightGBM per horizon on
-  `log(1 + PM2.5)`, tuned on validation only; walk-forward validation, per-season results, SHAP.
+- **Phase 4 (train the model): in progress.**
+  - **Step 1 done 2026-11-06** (`pytest -q` → 82 passed): `src/models/train.py` (ridge + LightGBM per
+    horizon on `log(1 + PM2.5)`, early stopping on validation) and `scripts/train_models.py`.
+    Validation MAE D+1/D+2/D+3: LightGBM 25.4/27.1/27.9, linear 38.7/39.3/40.7, best baseline
+    32.8/36.9/37.0. Numbers: `docs/run_notes/2026-11-06_phase4-first-models.md`.
+  - **The test year has not been used for any model yet.** Keep it locked until the final fit.
+  - Next steps: Optuna tuning (use a separate early-stopping slice), walk-forward validation,
+    quantile models, final fit scored once on test (fill README table), SHAP + 20 worst days.
 
 ## Environment and rules
 - Windows. Python **3.11** venv in `.venv`; always use `.venv\Scripts\python`.

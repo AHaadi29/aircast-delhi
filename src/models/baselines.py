@@ -82,13 +82,13 @@ def predict_all(features: pd.DataFrame, split: str) -> pd.DataFrame:
     return rows
 
 
-def score_split(rows: pd.DataFrame, group: str = "horizon") -> pd.DataFrame:
-    """Score every baseline on the SAME rows (where all of them have a value), so the
+def score_split(rows: pd.DataFrame, group: str = "horizon", models: list[str] = MODELS) -> pd.DataFrame:
+    """Score every model on the SAME rows (where all of them have a value), so the
     comparison is fair."""
-    common = rows.dropna(subset=MODELS + ["target"])
+    common = rows.dropna(subset=models + ["target"])
     out = []
     for key, g in common.groupby(group):
-        for m in MODELS:
+        for m in models:
             out.append({group: key, "model": m, **score(g["target"], g[m])})
     return pd.DataFrame(out)
 

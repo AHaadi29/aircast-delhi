@@ -58,5 +58,20 @@ splits:
   train_end: "2024-09-30"       # train: everything up to here
   validation_end: "2025-09-30"  # validation: Oct 2024 - Sep 2025; test: Oct 2025 onward
 
+# Models (guide Section 9). One model per horizon, trained on log(1 + PM2.5).
+models:
+  linear_alpha: 1.0             # ridge penalty: keeps the weights small and stable
+  lightgbm:                     # starting settings; Optuna tunes them in a later step
+    learning_rate: 0.03
+    num_leaves: 31
+    min_data_in_leaf: 40
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    lambda_l2: 1.0
+    seed: 42
+  max_trees: 3000
+  early_stopping_rounds: 100    # stop when validation hasn't improved for this many trees
+
 # Alert when the forecast AQI is at or above this value (201 = "Poor")
 alert_aqi_threshold: 201
