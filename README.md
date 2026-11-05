@@ -3,7 +3,7 @@
 Hyperlocal air-quality forecaster for Delhi: predicts each station's daily PM2.5 and AQI
 for tomorrow, the day after and day 3, explains *why*, and alerts people on Telegram.
 
-> 🚧 Work in progress. Phases 0 to 2 are done (setup, data, cleaning and exploration); **Phase 3 (features) is next**.
+> 🚧 Work in progress. Phases 0 to 3 are done (setup, data, cleaning, exploration, features and baselines); **Phase 4 (LightGBM) is next**.
 > Full design: [docs/AQI_Forecaster_Guide.md](docs/AQI_Forecaster_Guide.md) ·
 > What we've built so far: [docs/LEARNING_LOG.md](docs/LEARNING_LOG.md)
 
@@ -13,5 +13,21 @@ See [SETUP.md](SETUP.md).
 
 ## Data sources
 
-OpenAQ (CPCB/DPCC station data) · Open-Meteo (weather, CAMS air-quality forecasts) ·
+OpenAQ and OpenCity (CPCB/DPCC station data) · Open-Meteo (weather, CAMS air-quality forecasts) ·
 NASA FIRMS (fire hotspots). Credits are listed on the dashboard's About page.
+
+## Results so far: baselines to beat
+
+Test period: Oct 2025 to Oct 2026, 8 Delhi stations, the same rows for every model.
+MAE = average miss in µg/m³ of daily PM2.5 (lower is better).
+
+| Model | MAE D+1 | MAE D+2 | MAE D+3 | AQI category correct, D+1 |
+|---|---|---|---|---|
+| Persistence (tomorrow = last 24 h) | 29.8 | 32.7 | 34.4 | 52% |
+| Climatology (usual for station + week) | 31.1 | 31.1 | 30.8 | 51% |
+| CAMS physics model ¹ | 57.8 | 58.0 | 58.5 | 26% |
+| Linear regression | | | | |
+| **LightGBM** | | | | |
+
+¹ Open-Meteo's CAMS history, which is closer to a same-day forecast than a real D+1..D+3 one,
+so this flatters CAMS. Details: [docs/run_notes/2026-11-05_phase3-features-baselines.md](docs/run_notes/2026-11-05_phase3-features-baselines.md).

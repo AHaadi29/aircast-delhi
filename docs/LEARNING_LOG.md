@@ -498,3 +498,55 @@ so some stations get identical CAMS values. That's why CAMS alone can't tell sta
 
 **Check question:** if we trained with Open-Meteo's CAMS history but at forecast time could only use a
 3-day-old CAMS run, would the model trust CAMS too much or too little? Why?
+
+---
+
+## Phase 3: Features and baselines (2026-11-05)
+
+**Files:** `src/features/build.py`, `src/models/baselines.py`, `scripts/score_baselines.py`,
+`tests/test_features.py`, `tests/test_baselines.py`, `features:` and `splits:` in `config/settings.yaml`
+→ `data/features/features.parquet`, `data/features/baseline_scores.csv`.
+Numbers: `docs/run_notes/2026-11-05_phase3-features-baselines.md`.
+
+**What:** a feature table with one row per station × issue date × horizon (D+1, D+2, D+3): 29,349 rows,
+with pollution history, fires, weather, calendar, CAMS and the answer (`target`). Then three simple
+forecasts scored on it:
+
+| Test year (Oct 2025 → Oct 2026) | MAE D+1 | MAE D+2 | MAE D+3 |
+|---|---|---|---|
+| Persistence (tomorrow = last 24 h) | 29.8 | 32.7 | 34.4 |
+| Climatology (usual for this station and week) | 31.1 | 31.1 | 30.8 |
+| CAMS physics model | 57.8 | 58.0 | 58.5 |
+
+**Why:** the model can only learn from a table of clues and answers. And without baselines, "MAE 25"
+means nothing; next to "persistence gets 29.8" it means something.
+
+**Concept: the 6 AM rule and leakage.** Each row is a forecast made at 6 AM. History features (PM2.5,
+fires) may only use data from before then: "last 24 hours" means 6 AM yesterday to 6 AM today, and
+fires use yesterday, not today. Weather, calendar and CAMS describe the target day, which is allowed
+because real forecasts for them exist at 6 AM. **The no-leakage test** builds the table, then replaces
+every value from 6 AM onwards with 999, builds it again, and checks the history features didn't move.
+If one had moved, it would have been secretly reading the future.
+
+**Concept: features from the guide** (Section 8): lags (yesterday, 2 and 3 days ago, 7-day average,
+trend), wind as u/v components (so 359° and 1° look alike), months on a circle (sin/cos, so December
+sits next to January), `nw_wind` (how hard the wind blows from Punjab's direction) and
+`fires_x_nw_wind` (fires × that wind: an *interaction feature*).
+
+**Concept: split by date.** Train up to Sep 2024, validation Oct 2024 → Sep 2025, test Oct 2025 onward.
+Climatology for validation learns only from train; for test, from train + validation. Learning "normal"
+from the test year itself would be leakage.
+
+**Concept: fair comparison.** Every baseline is scored on exactly the same rows (where all three have a
+value). Otherwise one model could look better just by skipping the hard days.
+
+**What we learned:** persistence wins at D+1 but fades; climatology is flat and wins from D+2 on. A good
+model should blend "today" with "normal for the season". Raw CAMS is the worst, even with its flattering
+history. Winter errors are about 4x monsoon errors for every model.
+
+**Honest caveat:** in training, weather is the *actual* weather of the target day and CAMS is Open-Meteo's
+stitched history. Live, both are forecasts and slightly worse, so live accuracy will be a bit lower than test.
+
+**Interview check:** *"How did you make sure your model wasn't cheating by looking at the future?"*
+
+**Check question:** why does persistence get worse from D+1 to D+3, but climatology doesn't?

@@ -54,8 +54,17 @@ explain in interviews as if he built it himself. So:
     `src/utils/plotting.py`. Findings and numbers: `docs/run_notes/2026-10-10_phase2-fires-and-charts.md`.
   - To run notebooks, put the venv first on PATH (activate it). Otherwise the kernel starts
     Anaconda's Python and dies with "Bad file descriptor".
-- **Next: Phase 3** (features + baselines, guide Sections 8, 9, 16): `src/features/build.py` with the
-  no-leakage test, then persistence / climatology / CAMS baselines.
+- **Phase 3 (features + baselines): done 2026-11-05.** `pytest -q` → 77 passed.
+  - `src/features/build.py` → `data/features/features.parquet`: one row per station × 6 AM issue date ×
+    horizon (29,349 rows). History features use only data before 6 AM; weather/calendar/CAMS describe
+    the target day. `HISTORY_COLUMNS` are checked by the no-leakage test in `tests/test_features.py`.
+  - Splits by target date in `settings.yaml` (train ≤ Sep 2024, validation to Sep 2025, test after).
+  - `src/models/baselines.py` + `scripts/score_baselines.py`. Test MAE D+1/D+2/D+3: persistence
+    29.8/32.7/34.4, climatology 31.1/31.1/30.8, CAMS 57.8/58.0/58.5. Results table is in `README.md`.
+    Numbers: `docs/run_notes/2026-11-05_phase3-features-baselines.md`.
+  - Not built: `pm10_last24h` (no PM10 in cleaned data), `blh_min` (not downloaded).
+- **Next: Phase 4** (guide Sections 9, 10, 16): linear regression, then LightGBM per horizon on
+  `log(1 + PM2.5)`, tuned on validation only; walk-forward validation, per-season results, SHAP.
 
 ## Environment and rules
 - Windows. Python **3.11** venv in `.venv`; always use `.venv\Scripts\python`.
