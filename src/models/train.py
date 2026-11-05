@@ -86,6 +86,13 @@ def fit_lightgbm(train: pd.DataFrame, valid: pd.DataFrame, params: dict | None =
     )
 
 
+def fit_lightgbm_fixed(train: pd.DataFrame, params: dict, trees: int) -> lgb.Booster:
+    """LightGBM with a fixed number of trees (no early stopping), e.g. the number
+    tuning found. Used when there is no separate set to watch."""
+    params = {"objective": "regression", "metric": "l1", "verbosity": -1, **CFG["lightgbm"], **params}
+    return lgb.train(params, lgb.Dataset(_x(train), to_log(train["target"])), num_boost_round=trees)
+
+
 def predict_lightgbm(model: lgb.Booster, rows: pd.DataFrame) -> pd.Series:
     x = _x(rows)
     x["station"] = x["station"].cat.set_categories(model.pandas_categorical[0])

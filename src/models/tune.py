@@ -77,3 +77,11 @@ def save_tuned(results: dict[int, dict]) -> None:
 def load_tuned(horizon: int) -> dict:
     with open(TUNED_PATH, encoding="utf-8") as f:
         return yaml.safe_load(f)[f"d{horizon}"]
+
+
+def tuned_params_and_trees(horizon: int) -> tuple[dict, int]:
+    """Split the saved entry into LightGBM settings and the tree count."""
+    saved = dict(load_tuned(horizon))
+    trees = saved.pop("trees")
+    saved.pop("validation_mae_scoring_months", None)
+    return saved, trees

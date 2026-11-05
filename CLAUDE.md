@@ -74,8 +74,15 @@ explain in interviews as if he built it himself. So:
     with `load_tuned(h)`). Validation split by month: stopping months vs scoring months (settings.yaml).
     Scoring-month MAE: tuned 27.8/29.5/29.7, starting settings 29.6/30.4/31.2, best baseline 35.8/38.6/38.6.
     Numbers: `docs/run_notes/2026-11-06_phase4-tuning.md`.
-  - Next steps: walk-forward validation, quantile models, final fit scored once on test
-    (fill README table), SHAP + 20 worst days.
+  - **Step 3 done 2026-11-06** (`pytest -q` → 88 passed): walk-forward over the validation year,
+    `src/models/walk_forward.py` + `scripts/walk_forward.py` (monthly refit, tuned settings, gap so
+    training answers are known at issue time). LightGBM wins 10/11/10 of 12 months; whole-year MAE
+    23.6/25.0/27.3 vs best baseline 32.5/35.0/36.3. Losses only in monsoon (~1 µg/m³); November is hardest.
+    Numbers: `docs/run_notes/2026-11-06_phase4-walk-forward.md`.
+  - Next steps: quantile models, final fit scored once on test (fill README table), SHAP + 20 worst days.
+- **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
+  (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
+  part, built from LEARNING_LOG.md and the run notes. Keep writing those as before.
 
 ## Environment and rules
 - Windows. Python **3.11** venv in `.venv`; always use `.venv\Scripts\python`.

@@ -30,8 +30,9 @@ def _week(dates: pd.Series) -> pd.Series:
 
 def fit_climatology(history: pd.DataFrame) -> dict:
     """Average target per (station, week of year), learned only from `history`.
-    Each target day appears once per horizon, so we use horizon 1 rows only."""
-    h = history[history["horizon"] == 1].assign(week=lambda d: _week(d["target_date"]))
+    Each target day appears once per horizon, so we keep one row per station and day."""
+    h = (history.drop_duplicates(["station", "target_date"])
+         .assign(week=lambda d: _week(d["target_date"])))
     return {
         "station_week": h.groupby(["station", "week"])["target"].mean(),
         "week": h.groupby("week")["target"].mean(),          # if a station never saw that week

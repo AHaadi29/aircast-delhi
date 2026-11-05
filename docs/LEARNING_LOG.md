@@ -636,3 +636,33 @@ trees: there's less real pattern that far ahead, so a complex model memorises no
 
 **Check question:** Optuna picked the best of 60 tries using the scoring months. Why is that best score
 still a little optimistic, and which number will be the honest one?
+
+---
+
+## Phase 4, Step 3: Walk-forward validation (2026-11-06)
+
+**Files:** `src/models/walk_forward.py`, `scripts/walk_forward.py`, `tests/test_walk_forward.py`;
+`fit_lightgbm_fixed` in `src/models/train.py`, `tuned_params_and_trees` in `src/models/tune.py`.
+Numbers: `docs/run_notes/2026-11-06_phase4-walk-forward.md`.
+
+**What:** for each month of the validation year, retrain LightGBM on everything known before that month,
+forecast the month, then move on one month. LightGBM beat the best baseline in 10, 11 and 10 of 12 months
+(D+1, D+2, D+3). Whole-year MAE: 23.6 / 25.0 / 27.3 vs 32.5 / 35.0 / 36.3.
+
+**Why:** one average can hide bad months. This also copies real use: the live model gets retrained as
+new data arrives.
+
+**Concept: walk-forward (expanding window).** Fold 1 trains on data up to Sep 2024 and tests October;
+fold 2 adds October and tests November; and so on. The training window grows each month.
+
+**Concept: the gap.** A D+3 forecast for 1 December is made on 28 November, when the answers for 28-30
+November aren't known yet. So each fold's training stops before the first issue date of the month
+being tested. A test checks this.
+
+**What we learned:** the model wins almost every month. It only loses in monsoon, by about 1 µg/m³,
+when the air is steady. November (smoke, Diwali) is the hardest month by far.
+
+**Bug found:** climatology only learned from D+1 rows, so it returned nothing when given D+2 rows.
+Now fixed, and a test runs every horizon.
+
+**Interview check:** *"How do you know your model's accuracy is stable over time, not just good on average?"*
