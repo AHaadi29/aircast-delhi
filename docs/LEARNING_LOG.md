@@ -599,3 +599,40 @@ looked at once at the end, so its number is honest.
 
 **Check question:** early stopping chose the number of trees by watching the validation year. Why
 does that make the validation score slightly too optimistic, and what do we do about it?
+
+---
+
+## Phase 4, Step 2: Tuning LightGBM with Optuna (2026-11-06)
+
+**Files:** `src/models/tune.py`, `scripts/tune_lightgbm.py`, `tests/test_tune.py`, `models.tuning` in
+`config/settings.yaml` → `config/lightgbm_tuned.yaml`. Numbers: `docs/run_notes/2026-11-06_phase4-tuning.md`.
+
+**What:** Optuna tried 60 combinations of LightGBM settings per horizon and kept the best.
+
+| Scoring months of validation | MAE D+1 | MAE D+2 | MAE D+3 |
+|---|---|---|---|
+| Best baseline | 35.8 | 38.6 | 38.6 |
+| LightGBM, starting settings | 29.6 | 30.4 | 31.2 |
+| **LightGBM, tuned** | **27.8** | **29.5** | **29.7** |
+
+**Why:** the starting settings were a guess. Tuning finds settings that suit this data.
+
+**Concept: hyperparameters.** Settings we choose *before* training, as opposed to what the model learns
+from data. For example: how big each tree may grow (`num_leaves`), how many rows a leaf needs
+(`min_data_in_leaf`), and how big a step each tree takes (`learning_rate`).
+
+**Concept: Optuna.** Instead of trying every combination (far too many), it tries some, sees which
+areas of the search space score well, and tries more there. 60 tries per horizon took about a minute each.
+
+**Concept: keep stopping and scoring apart.** If the same days pick the number of trees *and* give the
+score, the score flatters the model. So the validation year is split by month: Oct/Dec/Feb/Apr/Jun/Aug
+pick the trees, Nov/Jan/Mar/May/Jul/Sep give the score. Alternating months puts every season in both halves.
+
+**What we learned:** tuning gained 3-6%, much less than the 22-25% from moving from baselines to
+LightGBM. Good features and the right model matter more than fine-tuning. Also, D+3 prefers simpler
+trees: there's less real pattern that far ahead, so a complex model memorises noise.
+
+**Interview check:** *"How did you tune your model without overfitting to your test set?"*
+
+**Check question:** Optuna picked the best of 60 tries using the scoring months. Why is that best score
+still a little optimistic, and which number will be the honest one?

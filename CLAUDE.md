@@ -69,8 +69,13 @@ explain in interviews as if he built it himself. So:
     Validation MAE D+1/D+2/D+3: LightGBM 25.4/27.1/27.9, linear 38.7/39.3/40.7, best baseline
     32.8/36.9/37.0. Numbers: `docs/run_notes/2026-11-06_phase4-first-models.md`.
   - **The test year has not been used for any model yet.** Keep it locked until the final fit.
-  - Next steps: Optuna tuning (use a separate early-stopping slice), walk-forward validation,
-    quantile models, final fit scored once on test (fill README table), SHAP + 20 worst days.
+  - **Step 2 done 2026-11-06** (`pytest -q` → 85 passed): Optuna, `src/models/tune.py` +
+    `scripts/tune_lightgbm.py` → `config/lightgbm_tuned.yaml` (best settings + trees per horizon; load
+    with `load_tuned(h)`). Validation split by month: stopping months vs scoring months (settings.yaml).
+    Scoring-month MAE: tuned 27.8/29.5/29.7, starting settings 29.6/30.4/31.2, best baseline 35.8/38.6/38.6.
+    Numbers: `docs/run_notes/2026-11-06_phase4-tuning.md`.
+  - Next steps: walk-forward validation, quantile models, final fit scored once on test
+    (fill README table), SHAP + 20 worst days.
 
 ## Environment and rules
 - Windows. Python **3.11** venv in `.venv`; always use `.venv\Scripts\python`.

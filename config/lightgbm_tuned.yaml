@@ -1,0 +1,29 @@
+# Written by scripts/tune_lightgbm.py. Best LightGBM settings per horizon, chosen on the
+# validation year (scoring months). Don't edit by hand: re-run the script.
+d1:
+  learning_rate: 0.02738507762676937
+  num_leaves: 53
+  min_data_in_leaf: 12
+  feature_fraction: 0.6512794540695783
+  bagging_fraction: 0.5620108723328954
+  lambda_l2: 0.040896777929843725
+  trees: 361
+  validation_mae_scoring_months: 27.85
+d2:
+  learning_rate: 0.026171112517155874
+  num_leaves: 43
+  min_data_in_leaf: 22
+  feature_fraction: 0.5192707572768069
+  bagging_fraction: 0.619243369163298
+  lambda_l2: 0.0025691910583044626
+  trees: 1017
+  validation_mae_scoring_months: 29.47
+d3:
+  learning_rate: 0.05459610697519609
+  num_leaves: 34
+  min_data_in_leaf: 30
+  feature_fraction: 0.5001384808543652
+  bagging_fraction: 0.6466669181171232
+  lambda_l2: 0.022532498576227484
+  trees: 134
+  validation_mae_scoring_months: 29.74
