@@ -38,3 +38,17 @@ best at every station and in every season. Refit every month (as it will run liv
 simple forecast in 13 of 13 test months, and its "likely between X and Y" range holds the real value
 on 80% / 80% / 79% of days (target 80%). Details:
 [docs/run_notes/2026-11-08_phase4-final-test.md](docs/run_notes/2026-11-08_phase4-final-test.md).
+
+### Why it forecasts what it does, and where it fails
+
+![What moves the D+1 forecast](docs/figures/shap_importance.png)
+
+Each forecast comes with its top reasons from SHAP, e.g. *"up +44%: PM2.5 in the last 24 hours
+(376 µg/m³)"*. Time of year carries the seasonal story (inversions, stubble burning, monsoon), then recent
+PM2.5 and temperature.
+
+The 20 worst D+1 misses of the test year are almost all **under-forecasts on a few city-wide days**: the
+day after Diwali 2025 (forecast 90-150, actual 250-450; the model has seen too few Diwalis to learn them)
+and the 13-14 Dec 2025 smog (calm wind, 400-500 µg/m³ forecast as 250-330). Only 1.9% of D+1 forecasts
+miss by more than 100 µg/m³. Details:
+[docs/run_notes/2026-11-08_phase4-shap-worst-days.md](docs/run_notes/2026-11-08_phase4-shap-worst-days.md).

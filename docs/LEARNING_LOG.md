@@ -717,3 +717,26 @@ and the test year was a bit easier than the validation year, for the baselines t
 compare against baselines on the same rows instead of quoting MAE alone.
 
 **Interview check:** *"How do you know your reported accuracy isn't overfit to your own choices?"*
+
+---
+
+## Phase 4, Step 6: SHAP explanations and the worst days (2026-11-08)
+
+**Files:** `src/models/explain.py`, `scripts/explain_test.py`, `tests/test_explain.py`;
+`docs/figures/shap_importance.png`. Numbers: `docs/run_notes/2026-11-08_phase4-shap-worst-days.md`.
+
+**What:** every forecast can now say why, in plain words: "up +44%: PM2.5 in the last 24 hours (376 µg/m³)".
+We also looked at the 20 biggest misses of the test year.
+
+**Why:** a number alone isn't trusted. The dashboard and Telegram alert will show these reasons, and the
+worst-day study shows where the model is weak, which is a strong thing to talk about in an interview.
+
+**Concept: SHAP.** Start from the model's average forecast (75 µg/m³) and give each feature a fair share of
+the difference between that and this day's forecast. Our model works in log PM2.5, so the shares are
+percentages that multiply together.
+
+**What we learned:** time of year is the biggest driver (it carries the whole seasonal story), then recent
+PM2.5 and temperature. The worst misses are almost all under-forecasts on a few city-wide smog days and the
+day after Diwali: the model is cautious about extremes and has seen too few Diwalis to learn them.
+
+**Interview check:** *"Where does your model fail, and why?"*

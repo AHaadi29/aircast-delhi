@@ -63,7 +63,7 @@ explain in interviews as if he built it himself. So:
     29.8/32.7/34.4, climatology 31.1/31.1/30.8, CAMS 57.8/58.0/58.5. Results table is in `README.md`.
     Numbers: `docs/run_notes/2026-11-05_phase3-features-baselines.md`.
   - Not built: `pm10_last24h` (no PM10 in cleaned data), `blh_min` (not downloaded).
-- **Phase 4 (train the model): in progress.**
+- **Phase 4 (train the model): done 2026-11-08.**
   - **Step 1 done 2026-11-06** (`pytest -q` → 82 passed): `src/models/train.py` (ridge + LightGBM per
     horizon on `log(1 + PM2.5)`, early stopping on validation) and `scripts/train_models.py`.
     Validation MAE D+1/D+2/D+3: LightGBM 25.4/27.1/27.9, linear 38.7/39.3/40.7, best baseline
@@ -91,7 +91,13 @@ explain in interviews as if he built it himself. So:
     29.8/31.1/30.8; walk-forward wins 13/13 months, 80% range covers 79.6/79.8/79.1%. README table filled.
     Models saved to `models/model_d{h}[_low|_high].txt` (git-ignored, ~15 MB; load with `final.load_models(h)`).
     Numbers: `docs/run_notes/2026-11-08_phase4-final-test.md`.
-  - Next step: SHAP explanations + the 20 worst days. Then Phase 5 (daily pipeline).
+  - **Step 6 done 2026-11-08** (`pytest -q` → 101 passed): SHAP, `src/models/explain.py` +
+    `scripts/explain_test.py`. `explain.explain(model, rows)` gives each forecast plain-English reasons
+    (pushes in %, grouped into 14 groups in `explain.GROUPS`); chart `docs/figures/shap_importance.png`.
+    Worst 20 D+1 misses: 19 under-forecasts, clustered on the day after Diwali 2025 and 13-14 Dec 2025 smog.
+    Numbers: `docs/run_notes/2026-11-08_phase4-shap-worst-days.md`.
+- **Phase 4: done.** Next: Phase 5 (daily pipeline: `daily.py`, forecasts.db, verification, GitHub Actions,
+  CAMS `--snapshot` daily), then Phase 6 (Streamlit dashboard, Telegram bot).
 - **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
   (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
   part, built from LEARNING_LOG.md and the run notes. Keep writing those as before.
