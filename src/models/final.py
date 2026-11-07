@@ -2,8 +2,9 @@
 The final fit (guide Section 10): every choice is made, so train once on train +
 validation with the tuned settings and score the locked test year one time.
 
-Where this sits in the architecture: box 4, MODELS -> box 5, EVALUATION. The saved
-LightGBM files (models/model_d1.txt, ...) are what the daily pipeline loads.
+Where this sits in the architecture: box 4, MODELS -> box 5, EVALUATION. Those
+test-scored models are kept in models/test_fit/. The daily pipeline uses models
+refit on everything (src/pipeline/retrain.py), saved as models/model_d1.txt, ...
 """
 
 from __future__ import annotations
@@ -17,23 +18,27 @@ from src.models.train import fit_lightgbm_fixed, fit_linear
 from src.models.tune import tuned_params_and_trees
 
 FIT_SPLITS = ("train", "validation")
+ALL_SPLITS = ("train", "validation", "test")
+TEST_FIT_DIR = MODELS_DIR / "test_fit"     # the models scored once on the test year
 
 
-def fit_rows(features: pd.DataFrame, horizon: int) -> pd.DataFrame:
-    """Train + validation rows for one horizon. The test year is never included."""
+def fit_rows(features: pd.DataFrame, horizon: int, splits=FIT_SPLITS) -> pd.DataFrame:
+    """Rows for one horizon from the given splits. By default train + validation:
+    the test year is never included unless asked for (the live models use everything)."""
     f = features[features["horizon"] == horizon]
-    return f[f["split"].isin(FIT_SPLITS)]
+    return f[f["split"].isin(splits)]
 
 
 def fit_final(features: pd.DataFrame, horizon: int, params: dict | None = None,
-              trees: int | None = None, quantile_trees: dict | None = None) -> dict:
-    """Linear, LightGBM and the 10th/90th percentile LightGBMs, all on train + validation.
+              trees: int | None = None, quantile_trees: dict | None = None,
+              splits=FIT_SPLITS) -> dict:
+    """Linear, LightGBM and the 10th/90th percentile LightGBMs, on `splits`.
     Defaults come from config/lightgbm_tuned.yaml and config/lightgbm_quantile.yaml."""
     if params is None or trees is None:
         params, trees = tuned_params_and_trees(horizon)
     if quantile_trees is None:
         quantile_trees = qm.load_quantile(horizon)
-    rows = fit_rows(features, horizon)
+    rows = fit_rows(features, horizon, splits)
     return {
         "linear": fit_linear(rows),
         "lightgbm": fit_lightgbm_fixed(rows, params, trees),

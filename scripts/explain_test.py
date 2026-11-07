@@ -3,7 +3,7 @@ Phase 4, step 6: SHAP explanations and the 20 worst forecasts of the test year.
 
     .venv\\Scripts\\python scripts/explain_test.py
 
-Needs models/ and data/features/test_predictions.parquet (scripts/final_test.py).
+Needs models/test_fit/ and data/features/test_predictions.parquet (scripts/final_test.py).
 Writes docs/figures/shap_importance.png and data/features/worst_days.csv.
 Explains only; nothing is refit or tuned.
 """
@@ -41,7 +41,7 @@ def main() -> None:
 
     shares, explained = {}, []
     for h in SETTINGS["horizons"]:
-        model = final.load_models(h)["lightgbm"]
+        model = final.load_models(h, folder=final.TEST_FIT_DIR)["lightgbm"]
         r = rows[rows["horizon"] == h]
         if h == 1:
             print(f"SHAP check vs shap library, max gap: {explain.tree_explainer_check(model, r.head(200)):.2e}")

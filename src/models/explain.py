@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import shap
 
 from src.models.train import _x
 
@@ -95,6 +94,7 @@ def explain(model, rows: pd.DataFrame, **kw) -> pd.DataFrame:
 def tree_explainer_check(model, rows: pd.DataFrame) -> float:
     """Largest gap between LightGBM's built-in SHAP and the shap library's TreeExplainer
     (they should agree; used once in the script as a sanity check)."""
+    import shap   # only here: the daily job uses LightGBM's own SHAP and skips this import
     x = _x(rows)
     x["station"] = x["station"].cat.set_categories(model.pandas_categorical[0])
     lib = shap.TreeExplainer(model).shap_values(x)

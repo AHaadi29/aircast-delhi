@@ -96,8 +96,20 @@ explain in interviews as if he built it himself. So:
     (pushes in %, grouped into 14 groups in `explain.GROUPS`); chart `docs/figures/shap_importance.png`.
     Worst 20 D+1 misses: 19 under-forecasts, clustered on the day after Diwali 2025 and 13-14 Dec 2025 smog.
     Numbers: `docs/run_notes/2026-11-08_phase4-shap-worst-days.md`.
-- **Phase 4: done.** Next: Phase 5 (daily pipeline: `daily.py`, forecasts.db, verification, GitHub Actions,
-  CAMS `--snapshot` daily), then Phase 6 (Streamlit dashboard, Telegram bot).
+- **Phase 4: done.**
+- **Phase 5 (make it live): built 2026-11-08** (`pytest -q` → 110 passed). `python -m src.pipeline.daily`
+  fetches recent data (`live_data.py`), builds rows with the training `build_features` (`forecast.py`),
+  forecasts with range + reasons, saves to `forecasts/forecasts.db` (`store.py`: runs, forecasts, actuals,
+  cams, `verification` view). Live models: `python -m src.pipeline.retrain` refits on ALL rows →
+  `models/model_d{h}[_low|_high].txt` + `models/live_meta.yaml` (committed, ~15 MB); test-scored models are in
+  `models/test_fit/` (git-ignored). First stored run: issue date 2026-11-07 (backfill).
+  Numbers: `docs/run_notes/2026-11-08_phase5-daily-pipeline.md`.
+  - OpenAQ API timestamps: use `datetimeTo` (matches the archive).
+  - The `.env` lives in the main checkout; from a worktree, load it first (`load_dotenv('../../../.env')`).
+  - `.github/workflows/daily.yml` is written but **inactive: no GitHub remote yet.** Needs repo + secrets
+    OPENAQ_API_KEY, FIRMS_MAP_KEY.
+  - Not built: weekly retrain with fresh history (training data ends 2026-10-06).
+- Next: Phase 6 (Streamlit dashboard reading forecasts.db, Telegram bot).
 - **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
   (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
   part, built from LEARNING_LOG.md and the run notes. Keep writing those as before.

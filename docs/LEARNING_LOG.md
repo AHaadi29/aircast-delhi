@@ -740,3 +740,31 @@ PM2.5 and temperature. The worst misses are almost all under-forecasts on a few 
 day after Diwali: the model is cautious about extremes and has seen too few Diwalis to learn them.
 
 **Interview check:** *"Where does your model fail, and why?"*
+
+---
+
+## Phase 5: The daily pipeline (2026-11-08)
+
+**Files:** `src/pipeline/daily.py`, `live_data.py`, `forecast.py`, `store.py`, `retrain.py`;
+`fetch_recent_readings` in `src/ingest/openaq.py`; `.github/workflows/daily.yml`; `requirements-daily.txt`;
+`tests/test_pipeline.py`. Numbers: `docs/run_notes/2026-11-08_phase5-daily-pipeline.md`.
+
+**What:** one command makes the morning forecast: fetch the last 10 days of PM2.5, the weather and CAMS
+forecasts and recent fires; clean them; build features; forecast D+1..D+3 with a range and reasons; save
+everything to `forecasts/forecasts.db`; and store yesterday's real values so old forecasts get scored.
+A GitHub Actions file runs it every day at 06:15 IST once the project is on GitHub.
+
+**Why:** a forecast nobody runs is just a notebook. Running daily and checking itself against reality
+turns the project into a working system with a public track record.
+
+**Concept: same code for training and live.** The live rows are built with the exact cleaning and feature
+functions used for training. If live used different code, the model would see different clues than it
+learned from ("training-serving skew").
+
+**Concept: verification.** Each forecast is stored before the day happens. Later the real value is added
+and the error computed. This can't be faked after the fact, so it's the most honest accuracy number.
+
+**What we learned:** small details decide correctness: the live feed's timestamps had to match the
+archive's (end of each 15-minute period), and readings after 6 AM must be cut off even if the job runs late.
+
+**Interview check:** *"How do you make sure your live predictions are built the same way as in training?"*

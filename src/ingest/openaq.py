@@ -233,3 +233,56 @@ def download_station_history(station_key: str, location_id: int, start_year: int
         df.to_parquet(path, index=False)
         n_pm25 = (df["parameter"] == "pm25").sum()
         print(f"  {station_key} {year}: {n_pm25:,} PM2.5 readings saved")
+
+
+# --------------------------------------------------------------------------
+# Part 3: the latest days through the API (daily pipeline, Phase 5)
+# --------------------------------------------------------------------------
+
+def _api_get(path: str, **params) -> dict:
+    headers = {"X-API-Key": get_key("OPENAQ_API_KEY")}
+    response = requests.get(f"{API_URL}/{path}", params=params, headers=headers, timeout=60)
+    response.raise_for_status()
+    return response.json()
+
+
+def latest_pm25_sensor(location_id: int) -> int:
+    """A location can have several PM2.5 sensors over the years (old ones stop
+    reporting). Pick the one that reported most recently."""
+    sensors = [s for s in _api_get(f"locations/{location_id}/sensors")["results"]
+               if s["parameter"]["name"] == "pm25" and s.get("datetimeLast")]
+    if not sensors:
+        raise RuntimeError(f"location {location_id} has no PM2.5 sensor")
+    return max(sensors, key=lambda s: s["datetimeLast"]["utc"])["id"]
+
+
+def measurements_to_frame(results: list[dict]) -> pd.DataFrame:
+    """API measurements -> the same columns as the archive (datetime in IST, parameter, value).
+
+    The archive stamps each reading with the END of its 15-minute period
+    (checked: 99% of values match on period end, 76% on period start), so we use
+    `datetimeTo` too. History and live data then fall into the same hours."""
+    if not results:
+        return pd.DataFrame(columns=["datetime", "parameter", "value"])
+    return pd.DataFrame({
+        "datetime": pd.to_datetime([r["period"]["datetimeTo"]["utc"] for r in results], utc=True)
+                      .tz_convert(SETTINGS["timezone"]),
+        "parameter": [r["parameter"]["name"] for r in results],
+        "value": [r["value"] for r in results],
+    })
+
+
+def fetch_recent_readings(location_id: int, start: pd.Timestamp, end: pd.Timestamp) -> pd.DataFrame:
+    """Raw PM2.5 readings between two moments (any time zone), newest sensor only."""
+    sensor = latest_pm25_sensor(location_id)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    results, page = [], 1
+    while True:
+        js = _api_get(f"sensors/{sensor}/measurements", limit=1000, page=page,
+                      datetime_from=start.tz_convert("UTC").strftime(fmt),
+                      datetime_to=end.tz_convert("UTC").strftime(fmt))
+        results += js["results"]
+        if len(js["results"]) < 1000:
+            break
+        page += 1
+    return measurements_to_frame(results).sort_values("datetime").reset_index(drop=True)

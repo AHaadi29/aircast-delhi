@@ -7,7 +7,7 @@ Phase 4, step 5: the final fit, scored ONCE on the locked test year (Oct 2025 on
    forecast the whole test year, and score them next to the baselines on the same rows.
 2. Walk-forward over the test year (refit monthly), as the daily pipeline will run:
    point MAE and the 80% range coverage.
-Saves models/model_d{1,2,3}[_low|_high].txt, data/features/test_scores.csv,
+Saves models/test_fit/model_d{1,2,3}[_low|_high].txt, data/features/test_scores.csv,
 data/features/test_predictions.parquet, data/features/test_walk_forward.csv.
 
 Don't re-run this to "improve" the test score: any change made after looking at it
@@ -38,7 +38,7 @@ def single_fit(features: pd.DataFrame) -> pd.DataFrame:
     rows = predict_all(features, "test")
     for h in SETTINGS["horizons"]:
         models = final.fit_final(features, h)
-        final.save_models(models, h)
+        final.save_models(models, h, folder=final.TEST_FIT_DIR)
         idx = rows.index[rows["horizon"] == h]
         test = rows.loc[idx]
         rows.loc[idx, "linear"] = predict_linear(models["linear"], test)
@@ -47,7 +47,7 @@ def single_fit(features: pd.DataFrame) -> pd.DataFrame:
         r = qm.interval(lo, hi, 0.0, idx)
         rows.loc[idx, "low_uncalibrated"], rows.loc[idx, "high_uncalibrated"] = r["low"], r["high"]
         print(f"D+{h}: fit on {models['rows']:,} rows (answers up to {models['last_target_date']:%Y-%m-%d}), "
-              f"saved to models/", flush=True)
+              f"saved to models/test_fit/", flush=True)
     return rows
 
 

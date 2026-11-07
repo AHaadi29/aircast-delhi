@@ -20,5 +20,6 @@ data/features/*
 .DS_Store
 Thumbs.db
 
-# Trained models (~15 MB, rebuilt by scripts/final_test.py / the retraining job)
-models/*.txt
+# The test-scored models stay local (scripts/final_test.py). The live models in
+# models/*.txt ARE committed: the daily GitHub Actions job needs them.
+models/test_fit/

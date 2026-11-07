@@ -52,3 +52,17 @@ day after Diwali 2025 (forecast 90-150, actual 250-450; the model has seen too f
 and the 13-14 Dec 2025 smog (calm wind, 400-500 µg/m³ forecast as 250-330). Only 1.9% of D+1 forecasts
 miss by more than 100 µg/m³. Details:
 [docs/run_notes/2026-11-08_phase4-shap-worst-days.md](docs/run_notes/2026-11-08_phase4-shap-worst-days.md).
+
+## Running it every day
+
+```
+python -m src.pipeline.daily            # today's 6 AM forecast -> forecasts/forecasts.db
+```
+
+Each morning the job fetches the last 10 days of PM2.5 (OpenAQ), the weather and CAMS forecasts
+(Open-Meteo) and recent crop fires (NASA FIRMS); cleans them and builds features with the same code
+used in training; forecasts D+1..D+3 with an 80% range and plain-English reasons; and stores the real
+values of the past week so every earlier forecast gets scored (`verification` view in the database).
+`.github/workflows/daily.yml` runs it at 06:15 IST on GitHub Actions. Details:
+[docs/run_notes/2026-11-08_phase5-daily-pipeline.md](docs/run_notes/2026-11-08_phase5-daily-pipeline.md).
+

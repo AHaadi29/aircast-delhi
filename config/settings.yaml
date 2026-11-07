@@ -86,5 +86,13 @@ models:
     # (widened or narrowed) on recent misses so it really covers 80%:
     calibration_window_days: 90 # look at how the ranges did over the last 90 known days
 
+# The daily pipeline (src/pipeline/daily.py)
+pipeline:
+  pm25_history_days: 10         # days of recent PM2.5 fetched each morning (lags + roll7 need 8)
+  fire_days: 5                  # days of recent FIRMS hotspots (fires_last3d needs 3 before today)
+  calibration_min_verified: 30  # live misses needed (per horizon, last 90 days) before they
+                                # replace the retrain-time calibration margin
+  db: forecasts/forecasts.db    # every forecast, the real values, and the errors
+
 # Alert when the forecast AQI is at or above this value (201 = "Poor")
 alert_aqi_threshold: 201
