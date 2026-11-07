@@ -85,7 +85,13 @@ explain in interviews as if he built it himself. So:
     calibration on the last 90 known days (`walk_forward.interval_predictions` / `calibrate_monthly`)
     covers 79.4/79.9/80.3% (target 80%). **Use the walk-forward method in the daily pipeline.**
     Numbers: `docs/run_notes/2026-11-08_phase4-quantiles.md`.
-  - Next steps: final fit scored once on test (fill README table, include range coverage), SHAP + 20 worst days.
+  - **Step 5 done 2026-11-08** (`pytest -q` → 97 passed): final fit on train + validation, scored ONCE on
+    the test year. `src/models/final.py` + `scripts/final_test.py`. **The test year is now used: don't tune
+    against it.** Test MAE D+1/D+2/D+3: LightGBM 20.1/20.9/21.2, linear 24.5/25.0/25.2, best baseline
+    29.8/31.1/30.8; walk-forward wins 13/13 months, 80% range covers 79.6/79.8/79.1%. README table filled.
+    Models saved to `models/model_d{h}[_low|_high].txt` (git-ignored, ~15 MB; load with `final.load_models(h)`).
+    Numbers: `docs/run_notes/2026-11-08_phase4-final-test.md`.
+  - Next step: SHAP explanations + the 20 worst days. Then Phase 5 (daily pipeline).
 - **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
   (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
   part, built from LEARNING_LOG.md and the run notes. Keep writing those as before.

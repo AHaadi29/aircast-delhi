@@ -695,3 +695,25 @@ recent years are cleaner. Refitting every month and calibrating on recent misses
 months (March, July) still miss more often.
 
 **Interview check:** *"How do you know your 80% range really covers 80%?"*
+
+---
+
+## Phase 4, Step 5: Final fit and the one-time test score (2026-11-08)
+
+**Files:** `src/models/final.py`, `scripts/final_test.py`, `tests/test_final.py`; README results table.
+Numbers: `docs/run_notes/2026-11-08_phase4-final-test.md`.
+
+**What:** with every choice made, LightGBM (and linear, and the range models) were trained once on
+train + validation and scored once on the locked test year (Oct 2025 to 6 Oct 2026).
+Test MAE: **20.1 / 20.9 / 21.2 µg/m³** (D+1 / D+2 / D+3) vs 29.8 / 31.1 / 30.8 for the best simple
+forecast. AQI category right 64% vs 52%. Refit monthly, it won all 13 test months and its 80% range
+held the real value 79-80% of the time. The models are saved in `models/` for the daily pipeline.
+
+**Why:** every earlier number helped choose something (features, settings, trees, calibration), so each
+was a little optimistic. The test year was never looked at, so this is the honest number for the resume.
+
+**What we learned:** the gain held up on unseen data (about a third less error than the best baseline),
+and the test year was a bit easier than the validation year, for the baselines too. That's why we
+compare against baselines on the same rows instead of quoting MAE alone.
+
+**Interview check:** *"How do you know your reported accuracy isn't overfit to your own choices?"*

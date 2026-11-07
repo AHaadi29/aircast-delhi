@@ -16,7 +16,7 @@ See [SETUP.md](SETUP.md).
 OpenAQ and OpenCity (CPCB/DPCC station data) · Open-Meteo (weather, CAMS air-quality forecasts) ·
 NASA FIRMS (fire hotspots). Credits are listed on the dashboard's About page.
 
-## Results so far: baselines to beat
+## Results on the test year
 
 Test period: Oct 2025 to Oct 2026, 8 Delhi stations, the same rows for every model.
 MAE = average miss in µg/m³ of daily PM2.5 (lower is better).
@@ -26,8 +26,15 @@ MAE = average miss in µg/m³ of daily PM2.5 (lower is better).
 | Persistence (tomorrow = last 24 h) | 29.8 | 32.7 | 34.4 | 52% |
 | Climatology (usual for station + week) | 31.1 | 31.1 | 30.8 | 51% |
 | CAMS physics model ¹ | 57.8 | 58.0 | 58.5 | 26% |
-| Linear regression | | | | |
-| **LightGBM** | | | | |
+| Linear regression | 24.5 | 25.0 | 25.2 | 58% |
+| **LightGBM** | **20.1** | **20.9** | **21.2** | **64%** |
 
 ¹ Open-Meteo's CAMS history, which is closer to a same-day forecast than a real D+1..D+3 one,
 so this flatters CAMS. Details: [docs/run_notes/2026-11-05_phase3-features-baselines.md](docs/run_notes/2026-11-05_phase3-features-baselines.md).
+
+LightGBM was trained once on Feb 2019 - Sep 2025 (with the Nov 2022 - Dec 2023 gap) with settings chosen on the validation year, then
+scored once on the test year. It misses by about a third less than the best simple forecast, and is
+best at every station and in every season. Refit every month (as it will run live), it beats the best
+simple forecast in 13 of 13 test months, and its "likely between X and Y" range holds the real value
+on 80% / 80% / 79% of days (target 80%). Details:
+[docs/run_notes/2026-11-08_phase4-final-test.md](docs/run_notes/2026-11-08_phase4-final-test.md).

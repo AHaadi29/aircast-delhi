@@ -19,3 +19,6 @@ data/features/*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Trained models (~15 MB, rebuilt by scripts/final_test.py / the retraining job)
+models/*.txt
