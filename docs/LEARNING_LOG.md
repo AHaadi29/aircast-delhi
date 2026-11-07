@@ -666,3 +666,32 @@ when the air is steady. November (smoke, Diwali) is the hardest month by far.
 Now fixed, and a test runs every horizon.
 
 **Interview check:** *"How do you know your model's accuracy is stable over time, not just good on average?"*
+
+---
+
+## Phase 4, Step 4: Uncertainty ranges (2026-11-08)
+
+**Files:** `src/models/quantile.py`, `scripts/quantile_models.py`, `tests/test_quantile.py`;
+`interval_predictions` and `calibrate_monthly` in `src/models/walk_forward.py`;
+`config/lightgbm_quantile.yaml`; `models.quantiles` in `config/settings.yaml`.
+Numbers: `docs/run_notes/2026-11-08_phase4-quantiles.md`.
+
+**What:** every forecast now comes with a range, "likely between X and Y". Two extra LightGBM models per
+horizon learn the 10th and 90th percentile, so the real value should be inside 80% of the time. In
+walk-forward over the validation year it was: 79.4% / 79.9% / 80.3% (D+1 / D+2 / D+3).
+
+**Why:** a single number hides how sure the model is. "180" on a calm monsoon-like day and "180" in
+November smoke are very different promises. The alert and the dashboard can use the high end.
+
+**Concept: quantile regression.** A normal model aims at the middle. A quantile model with alpha 0.9 is
+punished 9 times more for being too low than too high, so it settles where only 1 day in 10 is above it.
+
+**Concept: calibration (conformal).** Check how far real values fell outside past ranges and widen (or
+narrow) both ends by the amount that makes 80% fit. Done on the last 90 days with known answers, so it
+adapts to the season.
+
+**What we learned:** a model fit once on old years gave ranges that were too narrow (about 70%), because
+recent years are cleaner. Refitting every month and calibrating on recent misses fixed it. Fast-changing
+months (March, July) still miss more often.
+
+**Interview check:** *"How do you know your 80% range really covers 80%?"*

@@ -79,7 +79,13 @@ explain in interviews as if he built it himself. So:
     training answers are known at issue time). LightGBM wins 10/11/10 of 12 months; whole-year MAE
     23.6/25.0/27.3 vs best baseline 32.5/35.0/36.3. Losses only in monsoon (~1 µg/m³); November is hardest.
     Numbers: `docs/run_notes/2026-11-06_phase4-walk-forward.md`.
-  - Next steps: quantile models, final fit scored once on test (fill README table), SHAP + 20 worst days.
+  - **Step 4 done 2026-11-08** (`pytest -q` → 95 passed): uncertainty ranges, `src/models/quantile.py` +
+    `scripts/quantile_models.py` → `config/lightgbm_quantile.yaml` (tree counts per horizon for the
+    10th/90th percentile models). One fit on train under-covers (~70%); walk-forward with monthly refit +
+    calibration on the last 90 known days (`walk_forward.interval_predictions` / `calibrate_monthly`)
+    covers 79.4/79.9/80.3% (target 80%). **Use the walk-forward method in the daily pipeline.**
+    Numbers: `docs/run_notes/2026-11-08_phase4-quantiles.md`.
+  - Next steps: final fit scored once on test (fill README table, include range coverage), SHAP + 20 worst days.
 - **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
   (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
   part, built from LEARNING_LOG.md and the run notes. Keep writing those as before.

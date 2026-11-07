@@ -1,0 +1,14 @@
+# Written by scripts/quantile_models.py. Tree counts and calibration margin (log units)
+# for the 10th/90th percentile models per horizon. Don't edit by hand: re-run the script.
+d1:
+  lower_trees: 114
+  upper_trees: 962
+  margin_log: 0.0754
+d2:
+  lower_trees: 99
+  upper_trees: 542
+  margin_log: 0.0661
+d3:
+  lower_trees: 49
+  upper_trees: 239
+  margin_log: 0.0588

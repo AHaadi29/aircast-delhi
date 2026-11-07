@@ -53,3 +53,16 @@ def test_run_scores_each_month_at_every_horizon():
         assert res["month"].tolist() == ["2024-12", "2025-01"]
         assert (res["rows"] > 0).all(), f"no scored rows at D+{h}"
         assert res["train_rows"].iloc[1] > res["train_rows"].iloc[0]   # the window grows
+
+
+def test_walk_forward_ranges_are_calibrated_from_earlier_months_only():
+    f = _features()
+    months = [pd.Period(m, "M") for m in ("2024-10", "2024-11", "2024-12", "2025-01")]
+    preds = walk_forward.interval_predictions(f, 1, months, {"min_data_in_leaf": 10}, 30, 30)
+    assert set(preds["month"]) == {str(m) for m in months}
+    assert (preds["lo"] <= preds["hi"]).all()
+    scored = walk_forward.calibrate_monthly(preds, months[2:])
+    assert set(scored["month"]) == {"2024-12", "2025-01"}
+    assert (scored["low"] <= scored["high"]).all()
+    # one margin per month, decided before the month starts
+    assert scored.groupby("month")["margin"].nunique().eq(1).all()

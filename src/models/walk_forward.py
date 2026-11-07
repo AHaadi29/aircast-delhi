@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import pandas as pd
 
+from src.models import quantile as qm
 from src.models.baselines import climatology, fit_climatology, persistence
 from src.models.train import fit_lightgbm_fixed, predict_lightgbm
 
@@ -28,6 +29,35 @@ def fold(features: pd.DataFrame, horizon: int, month: pd.Period) -> tuple[pd.Dat
     test = f[f["target_date"].dt.to_period("M") == month]
     train = f[f["target_date"] < test["issue_date"].min()]
     return train, test
+
+
+def interval_predictions(features: pd.DataFrame, horizon: int, months: list[pd.Period],
+                         params: dict, lower_trees: int, upper_trees: int) -> pd.DataFrame:
+    """Out-of-sample 10th/90th percentile ranges (log units), refit every month.
+    One row per forecast: station, issue_date, target_date, target, lo, hi, month."""
+    out = []
+    for month in months:
+        train, test = fold(features, horizon, month)
+        if test.empty:
+            continue
+        lower = qm.fit_quantile_fixed(train, params, qm.Q["lower"], lower_trees)
+        upper = qm.fit_quantile_fixed(train, params, qm.Q["upper"], upper_trees)
+        lo, hi = qm.raw_interval(lower, upper, test)
+        out.append(test[["station", "issue_date", "target_date", "target"]]
+                   .assign(lo=lo, hi=hi, month=str(month)))
+    return pd.concat(out, ignore_index=True)
+
+
+def calibrate_monthly(preds: pd.DataFrame, months: list[pd.Period]) -> pd.DataFrame:
+    """Apply a rolling calibration margin to each scored month, fixed at the month's
+    first issue date (using only ranges whose answers were known by then)."""
+    out = []
+    for month in months:
+        t = preds[preds["month"] == str(month)]
+        margin = qm.rolling_margin(preds, t["issue_date"].min())
+        r = qm.interval(t["lo"].to_numpy(), t["hi"].to_numpy(), margin, t.index)
+        out.append(t.assign(low=r["low"], high=r["high"], margin=margin))
+    return pd.concat(out)
 
 
 def run(features: pd.DataFrame, horizon: int, months: list[pd.Period],
