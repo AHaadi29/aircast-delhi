@@ -768,3 +768,29 @@ and the error computed. This can't be faked after the fact, so it's the most hon
 archive's (end of each 15-minute period), and readings after 6 AM must be cut off even if the job runs late.
 
 **Interview check:** *"How do you make sure your live predictions are built the same way as in training?"*
+
+---
+
+## Phase 6: Dashboard and Telegram alerts (2026-11-08)
+
+**Files:** `app/streamlit_app.py`, `app/views.py`, `src/dashboard/queries.py`, `app/data/backtest_test_year.csv`,
+`scripts/export_backtest.py`, `src/alerts/telegram.py`, `src/alerts/bot.py`, `telegram_step` in
+`src/pipeline/daily.py`, `tests/test_dashboard.py`, `tests/test_alerts.py`.
+Numbers: `docs/run_notes/2026-11-08_phase6-dashboard-telegram.md`.
+
+**What:** a 4-page web dashboard (Forecast with map, cards and reasons; Accuracy, live and test year;
+Insights; About) and a Telegram bot that lets people pick a station and warns them when tomorrow will be
+Poor or worse.
+
+**Why:** this is how people (and interviewers) actually see the project. The accuracy page shows the
+model's own track record next to the simple forecast, so the claim "it works" can be checked by anyone.
+
+**Concept: Streamlit.** A Python script becomes a web page: each `st.` call draws one element, and the whole
+script re-runs when someone clicks. `st.cache_data` keeps loaded data so re-runs are fast.
+
+**Concept: alert fatigue.** If the bot messages every day, people mute it. So it only speaks when tomorrow
+is Poor or worse, or much worse than today, and at most once per forecast day.
+
+**Concept: personal data.** Telegram chat ids identify people, so they never go into the public repo.
+
+**Interview check:** *"How would a user know whether to trust your forecast?"*

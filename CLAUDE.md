@@ -109,7 +109,17 @@ explain in interviews as if he built it himself. So:
   - `.github/workflows/daily.yml` is written but **inactive: no GitHub remote yet.** Needs repo + secrets
     OPENAQ_API_KEY, FIRMS_MAP_KEY.
   - Not built: weekly retrain with fresh history (training data ends 2026-10-06).
-- Next: Phase 6 (Streamlit dashboard reading forecasts.db, Telegram bot).
+- **Phase 6 (dashboard + alerts): built 2026-11-08** (`pytest -q` → 121 passed).
+  - Dashboard: `streamlit run app/streamlit_app.py` (menu) + `app/views.py` (4 pages as functions) +
+    `src/dashboard/queries.py`. Reads forecasts.db, `app/data/backtest_test_year.csv`
+    (`scripts/export_backtest.py`), `docs/figures/`. AppTest smoke test per page in `tests/test_dashboard.py`.
+    Preview config: `.claude/launch.json` ("dashboard").
+  - Telegram: `src/alerts/telegram.py` (commands, alert rule, subscribers in git-ignored
+    `forecasts/subscribers.db`), called by the daily job; `python -m src.alerts.bot` for instant replies.
+    **Inactive: no bot token yet** (TELEGRAM_BOT_TOKEN in .env and as a GitHub secret).
+  Numbers: `docs/run_notes/2026-11-08_phase6-dashboard-telegram.md`.
+- Next: Phase 7 (polish). Going live needs Abdulhaadi to create the GitHub repo + secrets, a Telegram bot,
+  and a Streamlit Cloud app. Still open: weekly retrain with fresh history.
 - **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
   (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
   part, built from LEARNING_LOG.md and the run notes. Keep writing those as before.

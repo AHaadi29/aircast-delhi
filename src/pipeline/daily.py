@@ -16,6 +16,7 @@ forecasts get their error filled in: that's the verification step.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 import pandas as pd
@@ -71,8 +72,27 @@ def run(issue_date=None, db_path=store.DB_PATH, dry_run: bool = False, allow_ear
             recent = v[v["target_date"] >= issue - pd.Timedelta(days=30)]
             print(f"Verified forecasts so far: {len(v)}; last 30 days MAE {recent['abs_error'].mean():.1f} "
                   f"(simple forecast {recent['persistence_abs_error'].mean():.1f})")
+        telegram_step(conn)
         conn.close()
     return table
+
+
+def telegram_step(fconn, subscribers_db=None) -> None:
+    """Answer messages sent to the bot since yesterday, then send today's alerts.
+    Skipped quietly if no bot token is set; a Telegram problem never fails the run."""
+    if not os.getenv("TELEGRAM_BOT_TOKEN", "").strip():
+        print("Telegram: no TELEGRAM_BOT_TOKEN, alerts skipped")
+        return
+    from src.alerts import telegram
+    sconn = telegram.connect_subscribers(subscribers_db or telegram.SUBSCRIBERS_DB)
+    try:
+        answered = telegram.poll_updates(sconn, fconn)
+        sent = telegram.send_alerts(fconn, sconn)
+        print(f"Telegram: answered {answered} message(s), sent {sent} alert(s)")
+    except RuntimeError as error:
+        print(f"Telegram: {error}")
+    finally:
+        sconn.close()
 
 
 def main(argv=None) -> int:

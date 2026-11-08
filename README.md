@@ -3,7 +3,9 @@
 Hyperlocal air-quality forecaster for Delhi: predicts each station's daily PM2.5 and AQI
 for tomorrow, the day after and day 3, explains *why*, and alerts people on Telegram.
 
-> 🚧 Work in progress. Phases 0 to 3 are done (setup, data, cleaning, exploration, features and baselines); **Phase 4 (LightGBM) is next**.
+> Phases 0 to 6 are built: data, cleaning, features, LightGBM with ranges and SHAP reasons, a daily
+> pipeline that checks itself, a Streamlit dashboard and Telegram alerts. Going live needs the GitHub repo
+> and its secrets (see below).
 > Full design: [docs/AQI_Forecaster_Guide.md](docs/AQI_Forecaster_Guide.md) ·
 > What we've built so far: [docs/LEARNING_LOG.md](docs/LEARNING_LOG.md)
 
@@ -65,4 +67,16 @@ used in training; forecasts D+1..D+3 with an 80% range and plain-English reasons
 values of the past week so every earlier forecast gets scored (`verification` view in the database).
 `.github/workflows/daily.yml` runs it at 06:15 IST on GitHub Actions. Details:
 [docs/run_notes/2026-11-08_phase5-daily-pipeline.md](docs/run_notes/2026-11-08_phase5-daily-pipeline.md).
+
+## Dashboard and alerts
+
+```
+streamlit run app/streamlit_app.py      # Forecast, Accuracy, Insights, About
+python -m src.alerts.bot                # optional: instant Telegram replies
+```
+
+The dashboard reads `forecasts/forecasts.db` and the committed test-year results, so it can be hosted on
+Streamlit Community Cloud straight from the repo. The Telegram bot (`/start`, `/station`, `/today`,
+`/tomorrow`, `/stop`) warns subscribers only when tomorrow is Poor or worse. Details:
+[docs/run_notes/2026-11-08_phase6-dashboard-telegram.md](docs/run_notes/2026-11-08_phase6-dashboard-telegram.md).
 

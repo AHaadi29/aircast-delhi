@@ -2,8 +2,11 @@
 # D+1..D+3 forecasts, stores yesterday's real values (verification), and commits the
 # updated forecasts/forecasts.db back to the repository.
 #
-# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
-#   OPENAQ_API_KEY, FIRMS_MAP_KEY
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   OPENAQ_API_KEY, FIRMS_MAP_KEY     required
+#   TELEGRAM_BOT_TOKEN                optional: without it, no alerts are sent
+# Telegram subscribers (chat ids) are personal data: they are kept in the Actions cache,
+# never committed.
 name: daily forecast
 
 on:
@@ -30,11 +33,24 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-daily.txt
       - run: pip install -r requirements-daily.txt
+      - name: Restore Telegram subscribers
+        uses: actions/cache/restore@v4
+        with:
+          path: forecasts/subscribers.db
+          key: subscribers-${{ github.run_id }}
+          restore-keys: subscribers-
       - name: Forecast
         run: python -m src.pipeline.daily
         env:
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      - name: Save Telegram subscribers
+        if: always() && hashFiles('forecasts/subscribers.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: forecasts/subscribers.db
+          key: subscribers-${{ github.run_id }}
       - name: Commit forecasts.db
         if: always()          # also keep a "degraded" run's record
         run: |

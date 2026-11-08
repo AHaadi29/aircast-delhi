@@ -23,3 +23,6 @@ Thumbs.db
 # The test-scored models stay local (scripts/final_test.py). The live models in
 # models/*.txt ARE committed: the daily GitHub Actions job needs them.
 models/test_fit/
+
+# Telegram subscribers' chat ids: personal data, never committed
+forecasts/subscribers.db
