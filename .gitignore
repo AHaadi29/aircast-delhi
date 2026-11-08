@@ -26,3 +26,6 @@ models/test_fit/
 
 # Telegram subscribers' chat ids: personal data, never committed
 forecasts/subscribers.db
+
+# Local preview settings (paths differ per checkout)
+.claude/launch.json
