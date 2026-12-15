@@ -110,7 +110,7 @@ def page_forecast() -> None:
                           "<extra></extra>"))
         fig.update_layout(map=dict(style="carto-positron", center=dict(lat=28.62, lon=77.22), zoom=9.6),
                           height=430, margin=dict(l=0, r=0, t=0, b=0))
-        st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, width="stretch")
         st.caption("Circle colour = AQI category (CPCB scale); the number is the forecast AQI.")
     with right:
         sel = mine[mine["horizon"] == horizon].iloc[0]
@@ -125,7 +125,7 @@ def page_forecast() -> None:
              .pivot_table(index="name", columns="day", values="aqi", aggfunc="first")
              [[HORIZON_LABEL[h] for h in (1, 2, 3)]].sort_values(HORIZON_LABEL[1], ascending=False)
              .rename_axis("Station (AQI)"))
-    st.dataframe(table, use_container_width=True)
+    st.dataframe(table, width="stretch")
 
 
 def page_accuracy() -> None:
@@ -163,7 +163,7 @@ def page_accuracy() -> None:
         "Simple forecast miss (µg/m³)": s["persistence_mae"].round(1),
         "AQI category right": (100 * s["category_right"]).round(0).astype(int).astype(str) + "%",
     }).drop(columns=s.columns)
-    st.dataframe(show, hide_index=True, use_container_width=True)
+    st.dataframe(show, hide_index=True, width="stretch")
 
     h = st.segmented_control("Day ahead", [1, 2, 3], format_func=lambda x: f"D+{x}", default=1, key="bt_h") or 1
     roll = q.rolling_mae(b, h, window=14)
@@ -173,7 +173,7 @@ def page_accuracy() -> None:
                    line=dict(color=ORANGE, width=2)),
     ])
     fig.update_yaxes(title_text="average miss, µg/m³ (14-day mean)", rangemode="tozero")
-    st.plotly_chart(style_fig(fig, 320), use_container_width=True)
+    st.plotly_chart(style_fig(fig, 320), width="stretch")
     _station_chart(b, key="bt", horizon=h)
 
 
@@ -196,7 +196,7 @@ def _station_chart(v: pd.DataFrame, key: str, horizon: int = 1, band: bool = Fal
                           line=dict(color=BLUE, width=2))]
     fig = go.Figure(traces)
     fig.update_yaxes(title_text="daily PM2.5, µg/m³", rangemode="tozero")
-    st.plotly_chart(style_fig(fig), use_container_width=True)
+    st.plotly_chart(style_fig(fig), width="stretch")
 
 
 def page_insights() -> None:
@@ -215,7 +215,7 @@ def page_insights() -> None:
         cols = st.columns(2, gap="large")
         for col, (file, caption) in zip(cols, pairs[i:i + 2]):
             if (FIG / file).exists():
-                col.image(str(FIG / file), use_container_width=True)
+                col.image(str(FIG / file), width="stretch")
                 col.caption(caption)
     st.subheader("Where the model fails")
     st.write("The 20 worst next-day misses of the test year were almost all forecasts that came in too "

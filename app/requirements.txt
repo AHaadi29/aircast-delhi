@@ -1,0 +1,10 @@
+# Only what the dashboard needs. Streamlit Community Cloud reads this file because it sits
+# next to the entry point (app/streamlit_app.py), so the app installs fast and doesn't pull
+# in LightGBM, SHAP or Jupyter. The full development list is ../requirements.txt.
+streamlit>=1.65,<2
+pandas>=3.0,<4
+pyarrow>=25
+plotly>=7.1,<8
+numpy>=2.4,<3
+pyyaml>=6.0
+python-dotenv>=1.0
