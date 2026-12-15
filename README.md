@@ -1,22 +1,69 @@
 # 🌫️ AirCast Delhi
 
-Hyperlocal air-quality forecaster for Delhi: predicts each station's daily PM2.5 and AQI
-for tomorrow, the day after and day 3, explains *why*, and alerts people on Telegram.
+[![daily forecast](https://github.com/AHaadi29/aircast-delhi/actions/workflows/daily.yml/badge.svg)](https://github.com/AHaadi29/aircast-delhi/actions/workflows/daily.yml)
+[![weekly retrain](https://github.com/AHaadi29/aircast-delhi/actions/workflows/weekly.yml/badge.svg)](https://github.com/AHaadi29/aircast-delhi/actions/workflows/weekly.yml)
 
-> Phases 0 to 6 are built: data, cleaning, features, LightGBM with ranges and SHAP reasons, a daily
-> pipeline that checks itself, a Streamlit dashboard and Telegram alerts. Going live needs the GitHub repo
-> and its secrets (see below).
-> Full design: [docs/AQI_Forecaster_Guide.md](docs/AQI_Forecaster_Guide.md) ·
-> What we've built so far: [docs/LEARNING_LOG.md](docs/LEARNING_LOG.md)
+**Forecasts each Delhi monitoring station's PM2.5 and AQI for tomorrow, the day after and day 3,
+says *why*, and checks itself in public.** It runs by itself every morning on GitHub Actions and
+retrains itself every week, but only if the new model is at least as good as the one it replaces.
 
-## Quick start (Windows)
+![The dashboard: forecast cards with an 80% range, a map of all stations, the reasons behind each forecast, the accuracy page and the insights page](docs/figures/dashboard_demo.gif)
 
-See [SETUP.md](SETUP.md).
+## In 30 seconds
 
-## Data sources
+- **What:** daily average PM2.5 (and its AQI category) at 8 stations, 1-3 days ahead, issued at 6 AM IST.
+- **How well:** misses by **20 µg/m³** on average the next day on a year it never saw, vs 30 for "same as
+  the last 24 hours" and 58 for the CAMS physics model. That is about a third less error than the best simple forecast.
+- **Why:** every forecast lists its top reasons (SHAP), e.g. *"up +16%: wind speed (3 km/h)"*.
+- **Honest:** a range ("likely 74-275") that really holds the real value 80% of the time; every forecast
+  is saved before the day happens and scored after it.
+- **Self-running:** a daily job (forecast + verify) and a weekly job (top up history, champion vs challenger,
+  retrain), both on GitHub Actions. Optional Telegram alerts when tomorrow looks Poor or worse.
 
-OpenAQ and OpenCity (CPCB/DPCC station data) · Open-Meteo (weather, CAMS air-quality forecasts) ·
-NASA FIRMS (fire hotspots). Credits are listed on the dashboard's About page.
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Sources["Data sources"]
+        A1[OpenAQ<br/>PM2.5 at 8 stations]
+        A2[Open-Meteo<br/>weather]
+        A3[Open-Meteo<br/>CAMS forecast]
+        A4[NASA FIRMS<br/>crop-fire hotspots]
+    end
+
+    subgraph Daily["Daily job, 06:15 IST"]
+        B[Fetch last 10 days<br/>+ forecasts] --> C[Clean, same rules<br/>as training]
+        C --> D[Build features<br/>known at 6 AM only]
+        D --> E[LightGBM D+1/D+2/D+3<br/>+ 80% range + SHAP reasons]
+        E --> F[(forecasts.db)]
+        F --> G[Score earlier forecasts<br/>against real values]
+    end
+
+    subgraph Weekly["Weekly job, Monday 04:00 IST"]
+        H[(History tables<br/>GitHub release)] --> I[Top up with<br/>last week]
+        I --> J{Challenger at least<br/>as good as champion?}
+        J -- yes --> K[Refit on everything,<br/>replace live models]
+        J -- no --> L[Keep live models]
+    end
+
+    A1 & A2 & A3 & A4 --> B
+    A1 & A2 & A3 & A4 --> I
+    K --> E
+    F --> M[Streamlit dashboard]
+    F --> N[Telegram alerts]
+```
+
+1. **Ingest and clean** (`src/ingest`, `src/process`): two PM2.5 sources joined (OpenAQ + CPCB files),
+   everything converted to IST, bad sensor values removed, short gaps filled, a day counts only with 16+ hours.
+2. **Features** (`src/features/build.py`): one row per station × issue day × horizon. Pollution history and
+   fires use only what is known at 6 AM; weather, calendar (Diwali, festivals) and CAMS describe the target
+   day. A test changes the future and checks the history features don't move (no leakage).
+3. **Models** (`src/models`): LightGBM per horizon on log(1 + PM2.5), tuned with Optuna on a validation year,
+   plus 10th/90th percentile models for the range, calibrated on the last 90 days of misses.
+4. **Evaluation**: split by date (train to Sep 2024, validation to Sep 2025, test after), walk-forward with
+   monthly refits, and the test year scored exactly once.
+5. **Live** (`src/pipeline`, `.github/workflows`): the daily and weekly jobs above; results in SQLite.
+6. **Front ends** (`app/`, `src/alerts`): a 4-page Streamlit dashboard and a Telegram bot.
 
 ## Results on the test year
 
@@ -31,52 +78,100 @@ MAE = average miss in µg/m³ of daily PM2.5 (lower is better).
 | Linear regression | 24.5 | 25.0 | 25.2 | 58% |
 | **LightGBM** | **20.1** | **20.9** | **21.2** | **64%** |
 
-¹ Open-Meteo's CAMS history, which is closer to a same-day forecast than a real D+1..D+3 one,
-so this flatters CAMS. Details: [docs/run_notes/2026-11-05_phase3-features-baselines.md](docs/run_notes/2026-11-05_phase3-features-baselines.md).
+¹ Open-Meteo's CAMS history is closer to a same-day forecast than a real D+1..D+3 one, so this flatters CAMS.
 
-LightGBM was trained once on Feb 2019 - Sep 2025 (with the Nov 2022 - Dec 2023 gap) with settings chosen on the validation year, then
-scored once on the test year. It misses by about a third less than the best simple forecast, and is
-best at every station and in every season. Refit every month (as it will run live), it beats the best
-simple forecast in 13 of 13 test months, and its "likely between X and Y" range holds the real value
-on 80% / 80% / 79% of days (target 80%). Details:
-[docs/run_notes/2026-11-08_phase4-final-test.md](docs/run_notes/2026-11-08_phase4-final-test.md).
+LightGBM was trained once on Feb 2019 - Sep 2025 with settings chosen on the validation year, then scored
+once on the test year. It is best at every station and in every season. Refit monthly (as it runs live), it
+beats the best simple forecast in **13 of 13** test months, and its 80% range holds the real value on
+80% / 80% / 79% of days. Details: [final test](docs/run_notes/2026-11-08_phase4-final-test.md),
+[ranges](docs/run_notes/2026-11-08_phase4-quantiles.md).
 
-### Why it forecasts what it does, and where it fails
+## What the data says
+
+**Calm days are the dirty days.** From October to February, days with wind under 4 km/h average
+220 µg/m³; days over 13 km/h average 107. Still air traps the smoke in a shallow layer near the ground.
+
+**Crop fires matter when the wind brings them.** In October and November, after a day with 500+ fires in
+Punjab and Haryana, Delhi averages 209 µg/m³ if the wind blows from the north-west, and 162 if it doesn't.
+So the model gets a "fires × north-west wind" feature, not just the fire count.
+
+![PM2.5 by fire count and wind direction](docs/figures/pm25_by_fires_and_wind.png)
+
+**Time of year explains the most, then the last 24 hours.** SHAP splits every forecast into pushes from each
+group of clues. Averaged over the test year:
 
 ![What moves the D+1 forecast](docs/figures/shap_importance.png)
 
-Each forecast comes with its top reasons from SHAP, e.g. *"up +44%: PM2.5 in the last 24 hours
-(376 µg/m³)"*. Time of year carries the seasonal story (inversions, stubble burning, monsoon), then recent
-PM2.5 and temperature.
+**Where it fails: rare, city-wide spikes.** Of the 20 worst next-day misses in the test year, 19 are
+under-forecasts, clustered on the day after Diwali 2025 (forecast 90-150, actual 250-450: the model has
+seen too few Diwalis) and the 13-14 Dec 2025 smog. Only 1.9% of D+1 forecasts miss by more than 100 µg/m³.
+Details: [SHAP and worst days](docs/run_notes/2026-11-08_phase4-shap-worst-days.md).
 
-The 20 worst D+1 misses of the test year are almost all **under-forecasts on a few city-wide days**: the
-day after Diwali 2025 (forecast 90-150, actual 250-450; the model has seen too few Diwalis to learn them)
-and the 13-14 Dec 2025 smog (calm wind, 400-500 µg/m³ forecast as 250-330). Only 1.9% of D+1 forecasts
-miss by more than 100 µg/m³. Details:
-[docs/run_notes/2026-11-08_phase4-shap-worst-days.md](docs/run_notes/2026-11-08_phase4-shap-worst-days.md).
+**The physics model is a useful clue, not a forecast.** In winter, CAMS follows the ups and downs
+(correlation 0.7) but runs about 80 µg/m³ too low; in the monsoon it runs too high. LightGBM learns how much to trust it.
 
-## Running it every day
+## Keeping itself honest
+
+- **Every forecast is scored.** The daily job stores the real daily average once a day is over, and the
+  `verification` view in `forecasts/forecasts.db` lines it up with every forecast made for that day. The
+  dashboard's Accuracy page shows the live misses next to the test-year results.
+- **The range recalibrates itself.** Once 30 live forecasts per horizon are checked, the 80% range is
+  widened or narrowed using the real misses of the last 90 days.
+- **Champion vs challenger, every week.** The weekly job fits a challenger with today's code on all data
+  before the newest days the live model (champion) has never seen, scores both on those days, and swaps only
+  if the challenger is no more than 2% worse. Every decision is in [`models/retrain_log.csv`](models/retrain_log.csv).
+  First run (16 Dec 2026): on 18 Nov - 15 Dec the challenger missed by 48.6 µg/m³ vs the champion's 52.1, so it
+  was promoted. (Late November and December are Delhi's hardest weeks: MAE is far above the yearly average.)
+
+## Limitations
+
+- **Live accuracy will be a bit worse than the test score.** Training used the weather that actually
+  happened; live forecasts use the weather *forecast*, which is less accurate 2-3 days out.
+- **Rare events are under-forecast**: Diwali, sudden smog, dust storms. There are only 5 Diwalis in the data.
+- **A hole in the history:** no PM2.5 source we found covers Nov 2022 - Dec 2023 for these stations.
+- **8 stations, one city.** Mumbai, Bengaluru, Kolkata and Lucknow are configured but not trained.
+- **Sensors drop out.** If a station's data stops, its history features go missing; the forecast still runs
+  (LightGBM handles missing values) but is marked degraded.
+- **The festival calendar is a hand-made file** (`data/calendar/festivals.csv`) that needs next year's dates added.
+- **The weekly check is small once the job is running.** After the first run, the champion has seen all but
+  about a week of data, so champion and challenger are compared on roughly one week of new days.
+
+## Run it yourself (Windows)
+
+Setup (Python 3.11, packages, two free API keys): [SETUP.md](SETUP.md). Then:
+
+```powershell
+python -m src.pipeline.daily --dry-run     # today's forecast, printed, nothing saved
+streamlit run app/streamlit_app.py         # the dashboard on http://localhost:8501
+pytest -q                                  # the tests
+```
+
+To rebuild everything from scratch: download (`scripts/download_*.py`), clean (`scripts/clean_data.py`),
+build the features and score the baselines (`scripts/score_baselines.py`), train and test
+(`scripts/train_models.py`, `scripts/final_test.py`), then `python -m src.pipeline.retrain` for the live models.
+Or start from the published history tables: `gh release download history-data --dir data/processed`
+and `python -m src.pipeline.weekly`.
+
+## Project layout
 
 ```
-python -m src.pipeline.daily            # today's 6 AM forecast -> forecasts/forecasts.db
+config/          settings.yaml (every number), stations.yaml, tuned model settings
+src/ingest/      OpenAQ, CPCB files, Open-Meteo weather + CAMS, NASA FIRMS
+src/process/     cleaning (PM2.5, fires, CAMS)
+src/features/    the feature table (no-leakage rule)
+src/models/      baselines, LightGBM, tuning, walk-forward, ranges, SHAP, final fit
+src/pipeline/    daily forecast, weekly retrain, history top-up, SQLite store
+src/alerts/      Telegram bot
+app/             Streamlit dashboard
+.github/         the daily and weekly jobs
+docs/            design guide, learning log, run notes with every number, figures
 ```
 
-Each morning the job fetches the last 10 days of PM2.5 (OpenAQ), the weather and CAMS forecasts
-(Open-Meteo) and recent crop fires (NASA FIRMS); cleans them and builds features with the same code
-used in training; forecasts D+1..D+3 with an 80% range and plain-English reasons; and stores the real
-values of the past week so every earlier forecast gets scored (`verification` view in the database).
-`.github/workflows/daily.yml` runs it at 06:15 IST on GitHub Actions. Details:
-[docs/run_notes/2026-11-08_phase5-daily-pipeline.md](docs/run_notes/2026-11-08_phase5-daily-pipeline.md).
+## Data credits
 
-## Dashboard and alerts
+PM2.5: [OpenAQ](https://openaq.org) (CPCB/DPCC stations) and CPCB files via [OpenCity](https://data.opencity.in) ·
+Weather and CAMS: [Open-Meteo](https://open-meteo.com) (CAMS from the Copernicus Atmosphere Monitoring Service) ·
+Fire hotspots: [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov) (VIIRS on Suomi-NPP and NOAA-20).
 
-```
-streamlit run app/streamlit_app.py      # Forecast, Accuracy, Insights, About
-python -m src.alerts.bot                # optional: instant Telegram replies
-```
-
-The dashboard reads `forecasts/forecasts.db` and the committed test-year results, so it can be hosted on
-Streamlit Community Cloud straight from the repo. The Telegram bot (`/start`, `/station`, `/today`,
-`/tomorrow`, `/stop`) warns subscribers only when tomorrow is Poor or worse. Details:
-[docs/run_notes/2026-11-08_phase6-dashboard-telegram.md](docs/run_notes/2026-11-08_phase6-dashboard-telegram.md).
-
+Design: [docs/AQI_Forecaster_Guide.md](docs/AQI_Forecaster_Guide.md) · How it was built, step by step:
+[docs/LEARNING_LOG.md](docs/LEARNING_LOG.md)

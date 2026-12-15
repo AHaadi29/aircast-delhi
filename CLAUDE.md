@@ -106,9 +106,10 @@ explain in interviews as if he built it himself. So:
   Numbers: `docs/run_notes/2026-11-08_phase5-daily-pipeline.md`.
   - OpenAQ API timestamps: use `datetimeTo` (matches the archive).
   - The `.env` lives in the main checkout; from a worktree, load it first (`load_dotenv('../../../.env')`).
-  - `.github/workflows/daily.yml` is written; repo is **public at github.com/AHaadi29/aircast-delhi (pushed 2026-12-16)**. Still needs secrets
-    OPENAQ_API_KEY, FIRMS_MAP_KEY.
-  - Not built: weekly retrain with fresh history (training data ends 2026-10-06).
+  - `.github/workflows/daily.yml` runs at 06:15 IST. Repo is **public: github.com/AHaadi29/aircast-delhi**
+    (since 2026-12-16), secrets OPENAQ_API_KEY, FIRMS_MAP_KEY, TELEGRAM_BOT_TOKEN (empty) are set. Manual run
+    with a past date: Actions → daily forecast → Run workflow → issue_date (needed before 6 AM IST).
+  - `gh` (GitHub CLI) is installed at `C:\Program Files\GitHub CLI\gh.exe`, logged in as AHaadi29.
 - **Phase 6 (dashboard + alerts): built 2026-11-08** (`pytest -q` → 121 passed).
   - Dashboard: `streamlit run app/streamlit_app.py` (menu) + `app/views.py` (4 pages as functions) +
     `src/dashboard/queries.py`. Reads forecasts.db, `app/data/backtest_test_year.csv`
@@ -118,8 +119,20 @@ explain in interviews as if he built it himself. So:
     `forecasts/subscribers.db`), called by the daily job; `python -m src.alerts.bot` for instant replies.
     **Inactive: no bot token yet** (TELEGRAM_BOT_TOKEN in .env and as a GitHub secret).
   Numbers: `docs/run_notes/2026-11-08_phase6-dashboard-telegram.md`.
-- Next: Phase 7 (polish). Going live needs Abdulhaadi to add the GitHub secrets, a Telegram bot,
-  and a Streamlit Cloud app. Still open: weekly retrain with fresh history.
+- **Phase 7 (polish): built 2026-12-16** (`pytest -q` → 131 passed).
+  Numbers: `docs/run_notes/2026-12-16_phase7-weekly-retrain-polish.md`.
+  - Weekly retrain: `src/pipeline/history.py` (top up the 5 history tables: pm25_hourly, pm25_daily,
+    weather_daily, fires_daily, cams_daily) + `src/pipeline/weekly.py` (champion vs challenger, log in
+    `models/retrain_log.csv`) + `.github/workflows/weekly.yml` (Mon 04:00 IST). Settings: `weekly_retrain`.
+    **The history tables live as the GitHub release `history-data`** (public, re-uploaded every week); get
+    them with `gh release download history-data --dir data/processed`. Local `data/processed` is older.
+  - First run 2026-12-16: challenger 48.6 vs champion 52.1 (18 Nov-15 Dec) → promoted; live model
+    `lgbm-2026-12-16`, trained on answers up to 2026-12-15.
+  - README rewritten (demo GIF `docs/figures/dashboard_demo.gif`, mermaid diagram, findings, limitations).
+    LinkedIn draft: `docs/linkedin_post.md`. Dashboard has its own `app/requirements.txt` for Streamlit Cloud.
+- Next: Abdulhaadi deploys the dashboard on Streamlit Community Cloud (repo AHaadi29/aircast-delhi, branch
+  main, file `app/streamlit_app.py`), then add the link to README + LinkedIn draft. Optional: Telegram bot
+  via @BotFather → set TELEGRAM_BOT_TOKEN secret. Then the full start-to-end walkthrough.
 - **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
   (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
   part, built from LEARNING_LOG.md and the run notes. Keep writing those as before.

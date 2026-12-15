@@ -794,3 +794,35 @@ is Poor or worse, or much worse than today, and at most once per forecast day.
 **Concept: personal data.** Telegram chat ids identify people, so they never go into the public repo.
 
 **Interview check:** *"How would a user know whether to trust your forecast?"*
+
+---
+
+## Phase 7: GitHub, weekly retrain and polish (2026-12-16)
+
+**Files:** `src/pipeline/history.py`, `src/pipeline/weekly.py`, `.github/workflows/weekly.yml`,
+`models/retrain_log.csv`, `tests/test_weekly.py`, `app/requirements.txt`, `README.md`,
+`docs/figures/dashboard_demo.gif`, `docs/linkedin_post.md`; `daily.yml` gained a manual issue-date box.
+Numbers: `docs/run_notes/2026-12-16_phase7-weekly-retrain-polish.md`.
+
+**What:** the project went onto GitHub (public) and runs there by itself: a daily job that forecasts and
+scores, and a weekly job that tops up the history with last week's data, trains a challenger and replaces
+the live model only if the challenger is at least as good. The README now explains the whole project in
+two minutes, with a demo GIF and a diagram.
+
+**Why:** the model was trained on data up to 6 Oct 2026. Air changes with the seasons, so a model that never
+learns from new days slowly goes stale. But retraining blindly is risky too: one week of broken sensor data
+could make the live model worse. The champion vs challenger check gets the benefit without the risk.
+
+**Concept: champion vs challenger.** The model in use is the champion. A new candidate, the challenger,
+is trained the same way but without the newest days, and both forecast those days. Neither has seen them,
+so it's a fair race. The challenger replaces the champion only if it's no more than 2% worse (smaller
+differences are noise). In the first race the challenger won: 48.6 vs 52.1 µg/m³ average miss.
+
+**Concept: where data lives.** Code goes in git; data doesn't (it's large and changes). The history tables
+are stored as a GitHub *release* file: outside git history, downloadable by the weekly job, and replaced
+every week.
+
+**Concept: data drift.** The patterns a model learned can shift (new sensors, fewer crop fires each year,
+a new festival date). Regular retraining on fresh data is the simple defence; the retrain log shows when it helped.
+
+**Interview check:** *"How do you retrain a model in production without risking making it worse?"*
