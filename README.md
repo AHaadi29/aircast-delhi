@@ -24,33 +24,28 @@ retrains itself every week, but only if the new model is at least as good as the
 
 ```mermaid
 flowchart TD
-    subgraph Sources["Data sources"]
-        A1[OpenAQ<br/>PM2.5 at 8 stations]
-        A2[Open-Meteo<br/>weather]
-        A3[Open-Meteo<br/>CAMS forecast]
-        A4[NASA FIRMS<br/>crop-fire hotspots]
+    S["<b>Data sources</b><br/>OpenAQ PM2.5 · Open-Meteo weather + CAMS · NASA FIRMS fires"]
+
+    subgraph Daily["Daily job · 06:15 IST"]
+        direction TB
+        D1[Fetch + clean the last 10 days] --> D2[Features known at 6 AM]
+        D2 --> D3[LightGBM D+1, D+2, D+3<br/>80% range + SHAP reasons]
+        D3 --> DB[(forecasts.db)]
+        DB --> D4[Score earlier forecasts<br/>against real values]
     end
 
-    subgraph Daily["Daily job, 06:15 IST"]
-        B[Fetch last 10 days<br/>+ forecasts] --> C[Clean, same rules<br/>as training]
-        C --> D[Build features<br/>known at 6 AM only]
-        D --> E[LightGBM D+1/D+2/D+3<br/>+ 80% range + SHAP reasons]
-        E --> F[(forecasts.db)]
-        F --> G[Score earlier forecasts<br/>against real values]
+    subgraph Weekly["Weekly job · Monday 04:00 IST"]
+        direction TB
+        W1[Top up the history tables] --> W2{Challenger at least<br/>as good as champion?}
+        W2 -- yes --> W3[Refit on everything,<br/>replace live models]
+        W2 -- no --> W4[Keep live models]
     end
 
-    subgraph Weekly["Weekly job, Monday 04:00 IST"]
-        H[(History tables<br/>GitHub release)] --> I[Top up with<br/>last week]
-        I --> J{Challenger at least<br/>as good as champion?}
-        J -- yes --> K[Refit on everything,<br/>replace live models]
-        J -- no --> L[Keep live models]
-    end
-
-    A1 & A2 & A3 & A4 --> B
-    A1 & A2 & A3 & A4 --> I
-    K --> E
-    F --> M[Streamlit dashboard]
-    F --> N[Telegram alerts]
+    S --> D1
+    S --> W1
+    W3 -. new models .-> D3
+    DB --> APP[Streamlit dashboard]
+    DB --> BOT[Telegram alerts]
 ```
 
 1. **Ingest and clean** (`src/ingest`, `src/process`): two PM2.5 sources joined (OpenAQ + CPCB files),
