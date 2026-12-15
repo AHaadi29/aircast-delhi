@@ -1,0 +1,2 @@
+run_date,champion,decision,live_model,champion_mae,challenger_mae,d1_holdout_from,d1_rows,d1_champion,d1_challenger,d2_holdout_from,d2_rows,d2_champion,d2_challenger,d3_holdout_from,d3_rows,d3_champion,d3_challenger,pm25_until,weather_until,reason
+2026-12-16,lgbm-2026-11-08,promote challenger,lgbm-2026-12-16,52.13,48.61,2026-11-18,203,47.9,45.96,2026-11-18,203,56.07,45.6,2026-11-18,203,52.42,54.28,2026-12-15,2026-12-15,challenger MAE 48.6 vs champion 52.1 (allowed up to 53.2)
