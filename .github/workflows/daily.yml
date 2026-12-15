@@ -13,6 +13,11 @@ on:
   schedule:
     - cron: "45 0 * * *"      # 00:45 UTC = 06:15 IST (GitHub may start a few minutes late)
   workflow_dispatch:          # the "Run workflow" button, for a manual run
+    inputs:
+      issue_date:
+        description: "Issue date YYYY-MM-DD (empty = today; use a past date before 6 AM IST or to fill a missed day)"
+        required: false
+        default: ""
 
 permissions:
   contents: write             # to commit forecasts.db
@@ -40,8 +45,9 @@ jobs:
           key: subscribers-${{ github.run_id }}
           restore-keys: subscribers-
       - name: Forecast
-        run: python -m src.pipeline.daily
+        run: python -m src.pipeline.daily ${ISSUE_DATE:+--issue-date "$ISSUE_DATE"}
         env:
+          ISSUE_DATE: ${{ inputs.issue_date }}   # empty on the daily schedule
           OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
           FIRMS_MAP_KEY: ${{ secrets.FIRMS_MAP_KEY }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
