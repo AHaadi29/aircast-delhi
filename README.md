@@ -23,7 +23,7 @@ retrains itself every week, but only if the new model is at least as good as the
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Sources["Data sources"]
         A1[OpenAQ<br/>PM2.5 at 8 stations]
         A2[Open-Meteo<br/>weather]
