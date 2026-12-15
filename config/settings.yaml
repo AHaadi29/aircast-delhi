@@ -94,5 +94,13 @@ pipeline:
                                 # replace the retrain-time calibration margin
   db: forecasts/forecasts.db    # every forecast, the real values, and the errors
 
+# The weekly retrain (src/pipeline/weekly.py, guide 12.2): champion vs challenger
+weekly_retrain:
+  overlap_days: 3               # refetch this many days before each history table's end
+  holdout_max_days: 28          # compare on at most the newest 4 weeks the champion never saw
+  min_holdout_rows: 30          # per horizon; fewer new verified rows -> keep the champion
+  tolerance: 0.02               # challenger may be up to 2% worse (noise) and still replace it
+  release_tag: history-data     # GitHub release holding the history tables (git-ignored data)
+
 # Alert when the forecast AQI is at or above this value (201 = "Poor")
 alert_aqi_threshold: 201
