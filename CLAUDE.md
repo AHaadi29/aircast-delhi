@@ -106,7 +106,7 @@ explain in interviews as if he built it himself. So:
   Numbers: `docs/run_notes/2026-11-08_phase5-daily-pipeline.md`.
   - OpenAQ API timestamps: use `datetimeTo` (matches the archive).
   - The `.env` lives in the main checkout; from a worktree, load it first (`load_dotenv('../../../.env')`).
-  - `.github/workflows/daily.yml` is written but **inactive: no GitHub remote yet.** Needs repo + secrets
+  - `.github/workflows/daily.yml` is written; repo is **public at github.com/AHaadi29/aircast-delhi (pushed 2026-12-16)**. Still needs secrets
     OPENAQ_API_KEY, FIRMS_MAP_KEY.
   - Not built: weekly retrain with fresh history (training data ends 2026-10-06).
 - **Phase 6 (dashboard + alerts): built 2026-11-08** (`pytest -q` → 121 passed).
@@ -118,7 +118,7 @@ explain in interviews as if he built it himself. So:
     `forecasts/subscribers.db`), called by the daily job; `python -m src.alerts.bot` for instant replies.
     **Inactive: no bot token yet** (TELEGRAM_BOT_TOKEN in .env and as a GitHub secret).
   Numbers: `docs/run_notes/2026-11-08_phase6-dashboard-telegram.md`.
-- Next: Phase 7 (polish). Going live needs Abdulhaadi to create the GitHub repo + secrets, a Telegram bot,
+- Next: Phase 7 (polish). Going live needs Abdulhaadi to add the GitHub secrets, a Telegram bot,
   and a Streamlit Cloud app. Still open: weekly retrain with fresh history.
 - **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
   (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
