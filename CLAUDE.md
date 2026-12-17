@@ -132,7 +132,10 @@ explain in interviews as if he built it himself. So:
     LinkedIn draft: `docs/linkedin_post.md`. Dashboard has its own `app/requirements.txt` for Streamlit Cloud.
 - Next: Abdulhaadi deploys the dashboard on Streamlit Community Cloud (repo AHaadi29/aircast-delhi, branch
   main, file `app/streamlit_app.py`), then add the link to README + LinkedIn draft. Optional: Telegram bot
-  via @BotFather → set TELEGRAM_BOT_TOKEN secret. Then the full start-to-end walkthrough.
+  via @BotFather → set TELEGRAM_BOT_TOKEN secret.
+- **Full start-to-end walkthrough written 2026-12-18: `docs/WALKTHROUGH.md`** (tools and why, every phase,
+  one forecast traced end to end, numbers cheat sheet, bug stories, limitations, interview Q&A). First live
+  check (issued 15 Dec for 16 Dec): model MAE 17.5 vs persistence 100.2, 8/8 inside the range.
 - **How Abdulhaadi wants to work now (2026-11-06):** keep building to the end with short, plain updates
   (no per-step concept lessons). When the project is done, give one full start-to-end walkthrough of every
   part, built from LEARNING_LOG.md and the run notes. Keep writing those as before.
