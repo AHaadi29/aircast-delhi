@@ -2,6 +2,9 @@
 
 [![daily forecast](https://github.com/AHaadi29/aircast-delhi/actions/workflows/daily.yml/badge.svg)](https://github.com/AHaadi29/aircast-delhi/actions/workflows/daily.yml)
 [![weekly retrain](https://github.com/AHaadi29/aircast-delhi/actions/workflows/weekly.yml/badge.svg)](https://github.com/AHaadi29/aircast-delhi/actions/workflows/weekly.yml)
+[![dashboard](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://aircast-india.streamlit.app)
+
+**Live dashboard: [aircast-india.streamlit.app](https://aircast-india.streamlit.app)**
 
 **Forecasts each Delhi and Mumbai monitoring station's PM2.5 and AQI for tomorrow, the day after and day 3,
 says *why*, and checks itself in public.** It runs by itself every morning on GitHub Actions and

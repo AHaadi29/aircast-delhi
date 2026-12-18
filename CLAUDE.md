@@ -130,8 +130,10 @@ explain in interviews as if he built it himself. So:
     `lgbm-2026-12-16`, trained on answers up to 2026-12-15.
   - README rewritten (demo GIF `docs/figures/dashboard_demo.gif`, mermaid diagram, findings, limitations).
     LinkedIn draft: `docs/linkedin_post.md`. Dashboard has its own `app/requirements.txt` for Streamlit Cloud.
-- Next: Abdulhaadi deploys the dashboard on Streamlit Community Cloud (repo AHaadi29/aircast-delhi, branch
-  main, file `app/streamlit_app.py`), then add the link to README + LinkedIn draft. Optional: Telegram bot
+- **Dashboard deployed 2026-12-19: https://aircast-india.streamlit.app** (Streamlit Community Cloud, signed in
+  as ahaadi29 via GitHub; repo main, `app/streamlit_app.py`, Python 3.11, no secrets). It redeploys on every push,
+  and the bot's daily commits refresh its forecasts.db. Link is in README + `docs/linkedin_post.md`.
+- Next: the full from-zero ML course for Abdulhaadi (small lessons, check understanding). Optional: Telegram bot
   via @BotFather → set TELEGRAM_BOT_TOKEN secret.
 - **Phase 8 (Mumbai): live 2026-12-19** (`pytest -q` → 140 passed). `active_cities: [delhi, mumbai]`; ONE shared
   LightGBM (station is the only location feature), `lgbm-2026-12-19`. Numbers: `docs/run_notes/2026-12-19_phase8-mumbai.md`.
