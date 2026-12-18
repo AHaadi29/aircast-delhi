@@ -68,10 +68,17 @@ def clean_hourly(readings: pd.DataFrame, rules: dict = RULES) -> pd.DataFrame:
     """
     pm25 = readings[readings["parameter"] == "pm25"]
     in_range = pm25["value"].between(rules["pm25_min"], rules["pm25_max"])
+    # Instrument error codes (settings: cleaning.error_values), e.g. 985 = the sensor's ceiling
+    error = pm25["value"].isin(rules.get("error_values", []))
     if rules.get("drop_zero_readings"):
         # Faulty sensors report exactly 0. Delhi's air is never that clean
         # (the cleanest 1% of real hours are still around 7 µg/m³).
-        in_range &= pm25["value"] != 0
+        error |= pm25["value"] == 0
+    in_range &= ~error
+    if rules.get("drop_tainted_hours") and error.any():
+        # A sensor that sent an error code during an hour can't be trusted for that hour
+        hour = pd.to_datetime(pm25["datetime"]).dt.floor("h")
+        in_range &= ~hour.isin(hour[error])
     if not in_range.any():
         return pd.DataFrame(columns=["pm25", "filled"])
 

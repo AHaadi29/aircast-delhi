@@ -21,7 +21,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from src.config import CALENDAR_DIR, FEATURES_DIR, PROCESSED_DIR, RAW_DIR, SETTINGS
+from src.config import ACTIVE_CITIES, CALENDAR_DIR, CITY_OF, FEATURES_DIR, FIRE_CITIES, PROCESSED_DIR, RAW_DIR, SETTINGS
 
 ISSUE_HOUR = SETTINGS["issue_hour"]
 HORIZONS = SETTINGS["horizons"]
@@ -88,7 +88,7 @@ def target_table(daily: pd.DataFrame) -> pd.DataFrame:
 # ---------------------------------------------------------------- B. weather (target day)
 
 def daily_weather(weather: pd.DataFrame) -> pd.DataFrame:
-    """Hourly city weather -> one row per day.
+    """Hourly city weather -> one row per day (per city, if there is a `city` column).
 
     Wind direction is an angle (359 and 1 are both "from the north"), so we turn
     speed + direction into u (east-west push) and v (north-south push) per hour
@@ -98,7 +98,10 @@ def daily_weather(weather: pd.DataFrame) -> pd.DataFrame:
     rad = np.deg2rad(w["wind_direction_10m"])
     w["u"] = -w["wind_speed_10m"] * np.sin(rad)
     w["v"] = -w["wind_speed_10m"] * np.cos(rad)
-    g = w.groupby(w["time_ist"].dt.normalize().rename("date"))
+    keys = [w["time_ist"].dt.normalize().rename("date")]
+    if "city" in w.columns:
+        keys = [w["city"]] + keys
+    g = w.groupby(keys)
     out = pd.DataFrame({
         "wind_speed_mean": g["wind_speed_10m"].mean(),
         "wind_speed_min": g["wind_speed_10m"].min(),
@@ -188,8 +191,14 @@ def build_features(hourly, daily, weather_daily, fires, cams, festivals, periods
                       on="issue_date", how="left")
     rows["issue_date"] = rows["issue_date"].astype("datetime64[ns]")
     rows["target_date"] = rows["target_date"].astype("datetime64[ns]")
+    rows["city"] = rows["station"].map(CITY_OF).fillna(ACTIVE_CITIES[0])
+    # Crop-fire smoke only reaches some cities (stations.yaml: crop_fire_smoke). Elsewhere
+    # the fire counts are left empty rather than teaching the model to ignore them.
+    no_smoke = ~rows["city"].isin(FIRE_CITIES)
+    rows.loc[no_smoke, ["fires_last1d", "fires_last3d"]] = np.nan
     wd = weather_daily.assign(date=weather_daily["date"].astype("datetime64[ns]")).rename(columns={"date": "target_date"})
-    rows = rows.merge(wd, on="target_date", how="left")
+    weather_keys = ["city", "target_date"] if "city" in wd.columns else ["target_date"]
+    rows = rows.merge(wd, on=weather_keys, how="left")
     rows["fires_x_nw_wind"] = rows["fires_last1d"] * rows["nw_wind"]
 
     cal = calendar_features(rows["target_date"].drop_duplicates(), festivals, periods)
@@ -199,14 +208,18 @@ def build_features(hourly, daily, weather_daily, fires, cams, festivals, periods
     rows = rows.merge(c.rename(columns={"date": "target_date"}), on=["station", "target_date"], how="left")
 
     rows["split"] = split_of(rows["target_date"])
-    first = ["station", "issue_date", "horizon", "target_date", "split", "target"]
+    first = ["city", "station", "issue_date", "horizon", "target_date", "split", "target"]
     return rows[first + [c for c in rows.columns if c not in first]].sort_values(
         ["horizon", "station", "issue_date"]).reset_index(drop=True)
 
 
-def load_weather_daily(city: str = "delhi") -> pd.DataFrame:
-    files = sorted((RAW_DIR / "weather" / city).glob("weather_*.parquet"))
-    return daily_weather(pd.concat([pd.read_parquet(f) for f in files], ignore_index=True))
+def load_weather_daily(cities=None) -> pd.DataFrame:
+    """Daily weather for each city (default: the active ones), with a `city` column."""
+    parts = []
+    for city in cities or ACTIVE_CITIES:
+        files = sorted((RAW_DIR / "weather" / city).glob("weather_*.parquet"))
+        parts += [pd.read_parquet(f).assign(city=city) for f in files]
+    return daily_weather(pd.concat(parts, ignore_index=True))
 
 
 def build_feature_table() -> pd.DataFrame:

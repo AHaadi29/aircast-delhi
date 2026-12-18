@@ -71,12 +71,24 @@ def style_fig(fig: go.Figure, height: int = 360) -> go.Figure:
 
 # ---------------------------------------------------------------- pages
 
+def pick_city(cities, key: str) -> str:
+    """Delhi / Mumbai switch (hidden while only one city has forecasts)."""
+    names = q.city_names(cities)
+    if len(names) <= 1:
+        return next(iter(names), "delhi")
+    return st.segmented_control("City", list(names), format_func=names.get, default=list(names)[0], key=key) \
+        or list(names)[0]
+
+
 def page_forecast() -> None:
     run, f, _ = load_live(_db_version())
-    st.title("Delhi air-quality forecast")
     if run is None or f.empty:
+        st.title("Air-quality forecast")
         st.info("No forecasts yet. They appear after the first daily run.")
         return
+    city = pick_city(f["city"].unique(), key="city")
+    f = f[f["city"] == city]
+    st.title(f"{q.CITIES[city]['name']} air-quality forecast")
     st.caption(f"Issued {pd.Timestamp(run['issue_date']):%A %d %B %Y}, 6 AM IST · model {run['model_version']}"
                + (" · ⚠️ " + "; ".join(run["notes"]) if run["notes"] else ""))
 
@@ -108,7 +120,8 @@ def page_forecast() -> None:
             hovertemplate="<b>%{customdata[0]}</b><br>AQI %{text} · %{customdata[4]}<br>"
                           "PM2.5 %{customdata[1]:.0f} µg/m³ (likely %{customdata[2]:.0f}-%{customdata[3]:.0f})"
                           "<extra></extra>"))
-        fig.update_layout(map=dict(style="carto-positron", center=dict(lat=28.62, lon=77.22), zoom=9.6),
+        fig.update_layout(map=dict(style="carto-positron", center=dict(zip(("lat", "lon"), q.city_centre(city))),
+                                    zoom=9.6 if city == "delhi" else 9.9),
                           height=430, margin=dict(l=0, r=0, t=0, b=0))
         st.plotly_chart(fig, width="stretch")
         st.caption("Circle colour = AQI category (CPCB scale); the number is the forecast AQI.")
@@ -136,6 +149,9 @@ def page_accuracy() -> None:
              "\"same as the last 24 hours\" (persistence).")
 
     st.header("Live forecasts")
+    if not v.empty:
+        city = pick_city(v["city"].unique(), key="acc_city")
+        v = v[v["city"] == city]
     if v.empty:
         st.info("No live forecast has been checked yet: the first ones are scored the morning after their "
                 "target day. Until then, see the test-year results below.")
@@ -151,7 +167,7 @@ def page_accuracy() -> None:
                    f"{100 * inside:.0f}% of the time.")
         _station_chart(v, key="live", band=True)
 
-    st.header("Test year (Oct 2025 - Oct 2026)")
+    st.header("Test year (Oct 2025 - Oct 2026), Delhi")
     st.write("Before going live, the model was trained on data up to Sep 2025 and scored once on the "
              "following year, which it had never seen.")
     b = load_backtest()
@@ -225,21 +241,25 @@ def page_insights() -> None:
 
 
 def page_about() -> None:
-    st.title("About AirCast Delhi")
+    st.title("About AirCast")
     st.markdown("""
-AirCast forecasts the **daily average PM2.5** at 8 Delhi monitoring stations for the next three days,
+AirCast forecasts the **daily average PM2.5** at 8 Delhi and 8 Mumbai monitoring stations for the next three days,
 converts it to India's **AQI** (CPCB scale), explains each forecast, and checks itself publicly.
 
 **How it works.** Every morning at 6 AM IST a job collects the last days of PM2.5, the weather forecast,
 crop-fire counts and the CAMS physics forecast; builds about 30 clues per station; and runs one LightGBM
-model per day ahead. Two more models give an 80% range. SHAP explains each forecast.
+model per day ahead, shared by both cities (crop-fire clues are used for Delhi only: the smoke doesn't
+reach Mumbai). Two more models give an 80% range, calibrated per city. SHAP explains each forecast.
 
 **How good is it.** On a year it had never seen (Oct 2025 - Oct 2026) the average miss was
-20 / 21 / 21 µg/m³ for D+1 / D+2 / D+3, against 30 / 31 / 31 for the best simple forecast.
+20 / 21 / 21 µg/m³ for D+1 / D+2 / D+3 in Delhi, against 30 / 31 / 31 for the best simple forecast.
+Mumbai's air is much cleaner (about 34 µg/m³ on average): the shared model missed by 10.5 / 11.3 / 11.7
+against 11.3 / 12.9 / 14.0 for "same as the last 24 hours".
 
 **Limits.** Training used the real weather; live forecasts use weather *forecasts*, so live accuracy is a
 little lower (the Accuracy page shows it). Extreme days (Diwali night, severe smog) are under-forecast.
-This is a student project, not an official warning service: follow CPCB/SAFAR advisories.
+Mumbai has no PM2.5 history from Nov 2022 to Jan 2025 (the public archives
+have none), so it learned from fewer days than Delhi. This is a student project, not an official warning service: follow CPCB/SAFAR advisories.
 
 **Data and credits**
 - PM2.5: CPCB / DPCC monitoring stations, via [OpenAQ](https://openaq.org) and

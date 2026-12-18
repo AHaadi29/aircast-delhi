@@ -31,7 +31,7 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-from src.config import ROOT, SETTINGS, STATIONS, get_key
+from src.config import ACTIVE_CITIES, CITIES, ROOT, SETTINGS, STATIONS, get_key
 from src.utils.aqi import AQI_CATEGORIES, aqi_category, pm25_to_aqi
 
 SUBSCRIBERS_DB = ROOT / "forecasts" / "subscribers.db"
@@ -150,7 +150,8 @@ def handle(text: str, chat_id: int, sconn, fconn) -> str:
     if cmd in ("/start", "/help"):
         if cmd == "/start":
             subscribe(sconn, chat_id)
-        return ("AirCast Delhi forecasts tomorrow's air quality for 8 Delhi stations and warns you "
+        return (f"AirCast forecasts tomorrow's air quality for {len(STATION_LIST)} stations in "
+                f"{' and '.join(CITIES[c]['name'] for c in ACTIVE_CITIES)} and warns you "
                 "when it will be Poor or worse.\n\nPick your station with /station and its number:\n"
                 f"{stations_text()}\n\n/today  3-day forecast\n/tomorrow  tomorrow with reasons\n/stop  no more alerts")
     if cmd == "/station":

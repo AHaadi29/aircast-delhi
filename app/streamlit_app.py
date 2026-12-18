@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from app import views  # noqa: E402
 
-st.set_page_config(page_title="AirCast Delhi", page_icon="🌫️", layout="wide")
+st.set_page_config(page_title="AirCast", page_icon="🌫️", layout="wide")
 
 nav = st.navigation([
     st.Page(views.page_forecast, title="Forecast", icon="🌫️", default=True),

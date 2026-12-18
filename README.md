@@ -3,7 +3,7 @@
 [![daily forecast](https://github.com/AHaadi29/aircast-delhi/actions/workflows/daily.yml/badge.svg)](https://github.com/AHaadi29/aircast-delhi/actions/workflows/daily.yml)
 [![weekly retrain](https://github.com/AHaadi29/aircast-delhi/actions/workflows/weekly.yml/badge.svg)](https://github.com/AHaadi29/aircast-delhi/actions/workflows/weekly.yml)
 
-**Forecasts each Delhi monitoring station's PM2.5 and AQI for tomorrow, the day after and day 3,
+**Forecasts each Delhi and Mumbai monitoring station's PM2.5 and AQI for tomorrow, the day after and day 3,
 says *why*, and checks itself in public.** It runs by itself every morning on GitHub Actions and
 retrains itself every week, but only if the new model is at least as good as the one it replaces.
 
@@ -11,7 +11,7 @@ retrains itself every week, but only if the new model is at least as good as the
 
 ## In 30 seconds
 
-- **What:** daily average PM2.5 (and its AQI category) at 8 stations, 1-3 days ahead, issued at 6 AM IST.
+- **What:** daily average PM2.5 (and its AQI category) at 8 Delhi + 8 Mumbai stations, 1-3 days ahead, issued at 6 AM IST.
 - **How well:** misses by **20 µg/m³** on average the next day on a year it never saw, vs 30 for "same as
   the last 24 hours" and 58 for the CAMS physics model. That is about a third less error than the best simple forecast.
 - **Why:** every forecast lists its top reasons (SHAP), e.g. *"up +16%: wind speed (3 km/h)"*.
@@ -81,6 +81,25 @@ beats the best simple forecast in **13 of 13** test months, and its 80% range ho
 80% / 80% / 79% of days. Details: [final test](docs/run_notes/2026-11-08_phase4-final-test.md),
 [ranges](docs/run_notes/2026-11-08_phase4-quantiles.md).
 
+### Mumbai: one model for two cities
+
+Mumbai was added later (Dec 2026) with the same recipe and the same tuned settings, not re-tuned. Its air is
+about three times cleaner than Delhi's (34 vs 102 µg/m³ on average in the test window), so the misses are
+smaller. Same test window, same rows for every model:
+
+| Mumbai | MAE D+1 | MAE D+2 | MAE D+3 |
+|---|---|---|---|
+| Persistence | 11.3 | 12.9 | 14.0 |
+| CAMS physics model ¹ | 14.0 | 14.1 | 14.2 |
+| Delhi's model, never saw Mumbai ("zero-shot") | 18.9 | 20.5 | 24.3 |
+| Mumbai-only model | **10.0** | 11.9 | 12.9 |
+| **One model for both cities (live)** | 10.5 | **11.3** | **11.7** |
+
+The Delhi-only model fails in Mumbai: it expects Delhi-sized pollution. Trained on both cities, one model
+beats persistence in Mumbai on every horizon and costs Delhi only 0.2-0.5 µg/m³ (20.3 / 21.5 / 21.7). The 80%
+range is calibrated per city: Mumbai covers 80% / 79% / 78%. Crop-fire clues are given to Delhi only.
+Details: [Mumbai run note](docs/run_notes/2026-12-19_phase8-mumbai.md).
+
 ## What the data says
 
 **Calm days are the dirty days.** From October to February, days with wind under 4 km/h average
@@ -123,8 +142,13 @@ Details: [SHAP and worst days](docs/run_notes/2026-11-08_phase4-shap-worst-days.
 - **Live accuracy will be a bit worse than the test score.** Training used the weather that actually
   happened; live forecasts use the weather *forecast*, which is less accurate 2-3 days out.
 - **Rare events are under-forecast**: Diwali, sudden smog, dust storms. There are only 5 Diwalis in the data.
-- **A hole in the history:** no PM2.5 source we found covers Nov 2022 - Dec 2023 for these stations.
-- **8 stations, one city.** Mumbai, Bengaluru, Kolkata and Lucknow are configured but not trained.
+- **A hole in the history:** no PM2.5 source we found covers Nov 2022 - Dec 2023 for Delhi's stations, or
+  Nov 2022 - Jan 2025 for Mumbai's (OpenCity's CPCB files, which filled Delhi's 2024, are now behind a bot check).
+- **Two cities.** Bengaluru, Kolkata and Lucknow are configured but not trained.
+- **Mumbai's sensors send error codes** (exactly 985, their ceiling, and 0, often flipping within an hour).
+  Cleaning drops every reading in such an hour; a few odd days may remain.
+- **The low end of the range flattens on very dirty days** (several Delhi stations get the same low value):
+  tree models can't extrapolate, so the 10th-percentile model levels off.
 - **Sensors drop out.** If a station's data stops, its history features go missing; the forecast still runs
   (LightGBM handles missing values) but is marked degraded.
 - **The festival calendar is a hand-made file** (`data/calendar/festivals.csv`) that needs next year's dates added.

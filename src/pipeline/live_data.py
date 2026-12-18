@@ -19,7 +19,7 @@ from datetime import timedelta
 
 import pandas as pd
 
-from src.config import CALENDAR_DIR, SETTINGS, STATIONS
+from src.config import ACTIVE_CITIES, CALENDAR_DIR, SETTINGS, STATIONS
 from src.features.build import ISSUE_HOUR, daily_weather
 from src.ingest import cams as cams_ingest
 from src.ingest import firms, openaq, weather
@@ -77,12 +77,16 @@ def fetch_pm25(issue_date, notes: list[str]) -> dict[str, pd.DataFrame]:
     return out
 
 
-def fetch_weather(notes: list[str], city: str = "delhi") -> pd.DataFrame:
-    try:
-        return daily_weather(weather.fetch_weather_forecast(city, days=max(SETTINGS["horizons"]) + 1))
-    except Exception as error:
-        notes.append(f"weather forecast: {type(error).__name__}")
-        return pd.DataFrame(columns=["date"])
+def fetch_weather(notes: list[str], cities=None) -> pd.DataFrame:
+    """Daily weather forecast for each city (one row per city and day)."""
+    parts = []
+    for city in cities or ACTIVE_CITIES:
+        try:
+            hourly = weather.fetch_weather_forecast(city, days=max(SETTINGS["horizons"]) + 1)
+            parts.append(daily_weather(hourly.assign(city=city)))
+        except Exception as error:
+            notes.append(f"weather forecast {city}: {type(error).__name__}")
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["city", "date"])
 
 
 def fetch_fires(issue_date, notes: list[str]) -> pd.DataFrame:
@@ -101,13 +105,16 @@ def fetch_fires(issue_date, notes: list[str]) -> pd.DataFrame:
     return counts[counts["date"] < pd.Timestamp(issue_date)]
 
 
-def fetch_cams(notes: list[str], city: str = "delhi") -> pd.DataFrame:
-    try:
-        hourly = cams_ingest._all_stations(city, cams_ingest.fetch_forecast)
-        return daily_means(hourly)[["station", "date", "cams_pm25"]]
-    except Exception as error:
-        notes.append(f"CAMS forecast: {type(error).__name__}")
-        return pd.DataFrame(columns=["station", "date", "cams_pm25"])
+def fetch_cams(notes: list[str], cities=None) -> pd.DataFrame:
+    """CAMS forecast per station, for every city."""
+    parts = []
+    for city in cities or ACTIVE_CITIES:
+        try:
+            hourly = cams_ingest._all_stations(city, cams_ingest.fetch_forecast)
+            parts.append(daily_means(hourly)[["station", "date", "cams_pm25"]])
+        except Exception as error:
+            notes.append(f"CAMS forecast {city}: {type(error).__name__}")
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=["station", "date", "cams_pm25"])
 
 
 def calendar() -> tuple[pd.DataFrame, pd.DataFrame]:

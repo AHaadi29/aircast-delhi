@@ -20,6 +20,7 @@ from __future__ import annotations
 import io
 import math
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
@@ -240,8 +241,16 @@ def download_station_history(station_key: str, location_id: int, start_year: int
 # --------------------------------------------------------------------------
 
 def _api_get(path: str, **params) -> dict:
+    """One API call. On "too many requests" (HTTP 429) wait and try again: the free key
+    allows about 60 calls a minute, and two cities' stations can go past that."""
     headers = {"X-API-Key": get_key("OPENAQ_API_KEY")}
-    response = requests.get(f"{API_URL}/{path}", params=params, headers=headers, timeout=60)
+    tries, wait = SETTINGS["pipeline"]["openaq_retries"], SETTINGS["pipeline"]["openaq_retry_wait_s"]
+    for attempt in range(tries):
+        response = requests.get(f"{API_URL}/{path}", params=params, headers=headers, timeout=60)
+        if response.status_code != 429 or attempt == tries - 1:
+            break
+        retry_after = response.headers.get("Retry-After", "")
+        time.sleep(float(retry_after) if retry_after.isdigit() else wait)
     response.raise_for_status()
     return response.json()
 

@@ -826,3 +826,36 @@ every week.
 a new festival date). Regular retraining on fresh data is the simple defence; the retrain log shows when it helped.
 
 **Interview check:** *"How do you retrain a model in production without risking making it worse?"*
+
+## Phase 8: Mumbai, one model for two cities (2026-12-19)
+
+**Files:** `config/stations.yaml` (8 Mumbai stations, `crop_fire_smoke`), `src/config.py` (`CITY_OF`,
+`FIRE_CITIES`), `src/features/build.py`, `src/pipeline/{history,live_data,weekly,retrain,forecast}.py`,
+`src/process/clean.py` (error codes), `src/models/explain.py`, `src/ingest/openaq.py` (retry),
+`app/views.py`, `scripts/two_city_test.py`, `tests/test_multicity.py`.
+Numbers: `docs/run_notes/2026-12-19_phase8-mumbai.md`.
+
+**What:** AirCast now forecasts 8 Mumbai stations too. One LightGBM model learns from both cities; the station
+name tells it where it is. Weather and CAMS are fetched per city, and the crop-fire clues are left empty for
+Mumbai because Punjab's smoke doesn't get there. The 80% range gets its own calibration per city, and the
+dashboard has a Delhi / Mumbai switch.
+
+**Why:** a forecaster that works in only one city might just have memorised that city. Adding a very different
+city (coastal, sea breeze, three times cleaner air) tests whether the recipe carries over.
+
+**Concept: zero-shot vs transfer.** "Zero-shot" means using a model on a place it never saw. Delhi's model in
+Mumbai missed by 19-24 µg/m³, worse than "same as yesterday", because it expects Delhi-sized numbers. Training
+on both cities fixed that: the shared model beat persistence in Mumbai at every horizon (10.5 / 11.3 / 11.7 vs
+11.3 / 12.9 / 14.0) and cost Delhi only 0.2-0.5 µg/m³.
+
+**Concept: sensor error codes.** Instruments report faults as special numbers. Mumbai's sensors send exactly
+985 (their ceiling) and 0, flipping between them within an hour. Those are not pollution readings. Cleaning
+now drops every reading in an hour that contains an error code, because the "normal-looking" values next to them
+can't be trusted either.
+
+**Concept: calibrating per group.** One range margin for both cities was set mostly by Delhi's big swings, so
+Mumbai's ranges were too narrow (75% instead of 80%). A margin per city brings both to about 80%. When groups
+behave differently, check your uncertainty per group, not only overall.
+
+**Interview check:** *"Your Delhi model works. How would you know whether it works in a new city, and what
+would you change?"*

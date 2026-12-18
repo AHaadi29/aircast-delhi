@@ -4,7 +4,7 @@ Keep the training history up to date, so the weekly retrain learns from the newe
 Where this sits in the architecture: box 1 + 2 (INGESTION + CLEANING), weekly version.
 The history lives in five small tables (about 2.5 MB together):
   pm25_hourly, pm25_daily   cleaned PM2.5 per station (the answers + history features)
-  weather_daily             actual daily weather in Delhi (target-day features)
+  weather_daily             actual daily weather per city (target-day features)
   fires_daily               crop-fire hotspots per IST day (history features)
   cams_daily                CAMS PM2.5 per station and day (target-day feature)
 They are git-ignored. On GitHub they live as a download on the repo's Releases page
@@ -23,7 +23,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import PROCESSED_DIR, RAW_DIR, SETTINGS, STATIONS
+from src.config import ACTIVE_CITIES, PROCESSED_DIR, RAW_DIR, SETTINGS, STATIONS
 from src.features.build import daily_weather
 from src.ingest import cams as cams_ingest
 from src.ingest import firms, openaq, weather
@@ -38,6 +38,15 @@ TABLES = ["pm25_hourly", "pm25_daily", "weather_daily", "fires_daily", "cams_dai
 
 # ---------------------------------------------------------------- files
 
+def weather_from_raw(cities=None) -> pd.DataFrame:
+    """Daily weather per city from the raw hourly files (on the laptop)."""
+    parts = []
+    for city in cities or ACTIVE_CITIES:
+        files = sorted((RAW_DIR / "weather" / city).glob("weather_*.parquet"))
+        parts += [pd.read_parquet(f).assign(city=city) for f in files]
+    return complete_weather_days(pd.concat(parts, ignore_index=True))
+
+
 def load_tables(folder: Path = PROCESSED_DIR) -> dict[str, pd.DataFrame]:
     """The five history tables. weather_daily is made from the raw weather files the
     first time (on the laptop); after that it is its own table like the others."""
@@ -45,10 +54,11 @@ def load_tables(folder: Path = PROCESSED_DIR) -> dict[str, pd.DataFrame]:
     for name in TABLES:
         path = folder / f"{name}.parquet"
         if name == "weather_daily" and not path.exists():
-            files = sorted((RAW_DIR / "weather" / "delhi").glob("weather_*.parquet"))
-            tables[name] = complete_weather_days(pd.concat([pd.read_parquet(f) for f in files]))
+            tables[name] = weather_from_raw()
             continue
         tables[name] = pd.read_parquet(path)
+    if "city" not in tables["weather_daily"].columns:   # tables saved before Mumbai: Delhi only
+        tables["weather_daily"] = tables["weather_daily"].assign(city="delhi")
     return tables
 
 
@@ -84,9 +94,12 @@ def complete_weather_days(hourly: pd.DataFrame) -> pd.DataFrame:
     variable. The archive lags a few days behind, and a half-filled day would look calm
     (rain adds up to too little)."""
     variables = SETTINGS["weather_variables"]
+    if "city" not in hourly.columns:
+        hourly = hourly.assign(city="delhi")
     day = hourly["time_ist"].dt.normalize()
-    full = hourly[variables].notna().all(axis=1).groupby(day).sum() == 24
-    keep = day.isin(full[full].index)
+    hours = hourly[variables].notna().all(axis=1).groupby([hourly["city"], day]).sum()
+    full = set(hours[hours == 24].index)
+    keep = [(c, d) in full for c, d in zip(hourly["city"], day)]
     return daily_weather(hourly[keep])
 
 
@@ -130,14 +143,24 @@ def refresh_pm25(hourly: pd.DataFrame, daily: pd.DataFrame, today: date,
 
 
 def refresh_weather(weather_daily: pd.DataFrame, today: date, notes: list[str]) -> pd.DataFrame:
-    start = start_from(weather_daily["date"].max())
-    try:
-        hourly = weather.fetch_weather_history(f"{start:%Y-%m-%d}", f"{today - timedelta(days=1)}")
-    except Exception as error:
-        notes.append(f"weather: {type(error).__name__}")
+    """Top up each active city's weather."""
+    new_parts = []
+    for city in ACTIVE_CITIES:
+        last = weather_daily.loc[weather_daily["city"] == city, "date"].max()
+        if pd.isna(last):
+            notes.append(f"weather {city}: no history to extend")
+            continue
+        start = start_from(last)
+        try:
+            hourly = weather.fetch_weather_history(f"{start:%Y-%m-%d}", f"{today - timedelta(days=1)}", city=city)
+        except Exception as error:
+            notes.append(f"weather {city}: {type(error).__name__}")
+            continue
+        new_parts.append(complete_weather_days(hourly.assign(city=city)))
+    if not new_parts:
         return weather_daily
-    new = complete_weather_days(hourly)
-    return replace_tail(weather_daily, new.astype({"date": weather_daily["date"].dtype}), "date")
+    new = pd.concat(new_parts, ignore_index=True)
+    return replace_tail(weather_daily, new.astype({"date": weather_daily["date"].dtype}), "date", by="city")
 
 
 def refresh_fires(fires: pd.DataFrame, today: date, notes: list[str]) -> pd.DataFrame:
@@ -158,14 +181,24 @@ def refresh_fires(fires: pd.DataFrame, today: date, notes: list[str]) -> pd.Data
 
 
 def refresh_cams(cams: pd.DataFrame, today: date, notes: list[str]) -> pd.DataFrame:
-    start = start_from(cams["date"].max()).date()
+    """Top up each active city's CAMS values."""
     end = today - timedelta(days=1)
-    try:
-        hourly = cams_ingest._all_stations("delhi", lambda lat, lon: cams_ingest.fetch_history(lat, lon, start, end))
-    except Exception as error:
-        notes.append(f"CAMS: {type(error).__name__}")
+    new_parts = []
+    for city in ACTIVE_CITIES:
+        last = cams.loc[cams["city"] == city, "date"].max()
+        if pd.isna(last):
+            notes.append(f"CAMS {city}: no history to extend")
+            continue
+        start = start_from(last).date()
+        try:
+            hourly = cams_ingest._all_stations(city, lambda lat, lon: cams_ingest.fetch_history(lat, lon, start, end))
+        except Exception as error:
+            notes.append(f"CAMS {city}: {type(error).__name__}")
+            continue
+        new_parts.append(daily_means(hourly).assign(city=city))
+    if not new_parts:
         return cams
-    new = daily_means(hourly).assign(city="delhi")
+    new = pd.concat(new_parts, ignore_index=True)
     return replace_tail(cams, new[cams.columns], "date", by="station")
 
 

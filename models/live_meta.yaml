@@ -1,17 +1,23 @@
 # Written by src/pipeline/retrain.py: which live models are in models/ and their
 # starting calibration margin (log units). Don't edit by hand.
-model_version: lgbm-2026-12-16
-trained_on: '2026-12-16'
+model_version: lgbm-2026-12-19
+trained_on: '2026-12-19'
 horizons:
   d1:
-    rows: 10269
+    rows: 17525
     answers_until: '2026-12-15'
-    margin_log: 0.0627
+    margin_log:
+      delhi: 0.0325
+      mumbai: 0.0028
   d2:
-    rows: 10269
+    rows: 17525
     answers_until: '2026-12-15'
-    margin_log: 0.0533
+    margin_log:
+      delhi: 0.0153
+      mumbai: -0.0115
   d3:
-    rows: 10269
+    rows: 17525
     answers_until: '2026-12-15'
-    margin_log: 0.0552
+    margin_log:
+      delhi: 0.0131
+      mumbai: -0.0065

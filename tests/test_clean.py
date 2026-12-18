@@ -3,6 +3,7 @@ No files or internet needed: each test builds a tiny series by hand."""
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from src.process.clean import clean_hourly, daily_average, fill_short_gaps, remove_stuck_values
 
@@ -93,3 +94,18 @@ def test_exact_zero_is_treated_as_a_sensor_fault_when_the_rule_is_on():
     assert on["pm25"].tolist() == [40.0, 50.0, 60.0]  # leading 0 gone, middle 0 filled
     off = clean_hourly(raw, RULES)
     assert off["pm25"].tolist() == [0, 40, 0, 60]
+
+
+def test_error_codes_and_tainted_hours_are_dropped():
+    """Mumbai's sensors send 985 (their ceiling) when faulty, often flipping 0 <-> 985
+    within one hour. Every reading in such an hour is dropped, not only the codes."""
+    t = pd.date_range("2025-10-01 00:00", periods=12, freq="15min", tz="Asia/Kolkata")
+    values = [40.0, 42.0, 41.0, 43.0,      # 00:00 hour: fine
+              985.0, 0.0, 650.0, 985.0,    # 01:00 hour: flapping, 650 is not real either
+              44.0, 999.99, 45.0, 46.0]    # 02:00 hour: one error code taints the hour
+    readings = pd.DataFrame({"datetime": t, "parameter": "pm25", "value": values})
+    rules = {**RULES, "error_values": [985, 999.99], "drop_zero_readings": True,
+             "drop_tainted_hours": True, "max_gap_hours_to_fill": 0}
+    out = clean_hourly(readings, rules)
+    assert out.loc[t[0], "pm25"] == pytest.approx(41.5)
+    assert out["pm25"].dropna().size == 1

@@ -12,7 +12,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from src.config import ROOT, STATIONS
+from src.config import ACTIVE_CITIES, CITIES, CITY_OF, ROOT, STATIONS
 from src.models.baselines import category_of
 from src.pipeline import store
 from src.utils.aqi import AQI_CATEGORIES, aqi_colour, pm25_to_aqi
@@ -43,13 +43,25 @@ def forecasts_for(conn, issue_date: str) -> pd.DataFrame:
         return f
     f["reasons"] = f["reasons"].map(lambda r: json.loads(r or "[]"))
     f["name"] = f["station"].map(STATION_NAMES).fillna(f["station"])
+    f["city"] = f["station"].map(CITY_OF).fillna(ACTIVE_CITIES[0])
     f["colour"] = f["aqi"].map(aqi_colour)
     f["target_date"] = pd.to_datetime(f["target_date"])
     return f.merge(station_table()[["station", "lat", "lon"]], on="station", how="left")
 
 
 def live_verification(conn) -> pd.DataFrame:
-    return store.verification(conn)
+    v = store.verification(conn)
+    v["city"] = v["station"].map(CITY_OF).fillna(ACTIVE_CITIES[0])
+    return v
+
+
+def city_names(cities) -> dict[str, str]:
+    """City key -> display name, in the order of active_cities."""
+    return {c: CITIES[c]["name"] for c in ACTIVE_CITIES if c in set(cities)}
+
+
+def city_centre(city: str) -> tuple[float, float]:
+    return CITIES[city]["lat"], CITIES[city]["lon"]
 
 
 def accuracy_summary(v: pd.DataFrame, forecast_col: str = "forecast", actual_col: str = "actual",

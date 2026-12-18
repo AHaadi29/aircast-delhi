@@ -19,7 +19,7 @@ import math
 import pandas as pd
 import yaml
 
-from src.config import FEATURES_DIR, MODELS_DIR, SETTINGS
+from src.config import CITY_OF, FEATURES_DIR, MODELS_DIR, SETTINGS
 from src.models import final, walk_forward
 from src.models import quantile as qm
 from src.models.tune import tuned_params_and_trees
@@ -27,15 +27,19 @@ from src.models.tune import tuned_params_and_trees
 META_PATH = MODELS_DIR / "live_meta.yaml"
 
 
-def starting_margin(features: pd.DataFrame, horizon: int, until: pd.Timestamp) -> float:
-    """Calibration margin (log units) for forecasts issued the day after `until`."""
+def starting_margin(features: pd.DataFrame, horizon: int, until: pd.Timestamp) -> dict[str, float]:
+    """Calibration margin (log units) per city for forecasts issued the day after `until`.
+    Per city because one shared margin is set by Delhi's big swings and leaves Mumbai's
+    ranges too narrow (75% coverage instead of 80%)."""
     params, _ = tuned_params_and_trees(horizon)
     qt = qm.load_quantile(horizon)
     last = until.to_period("M")
     months = list(pd.period_range(last - math.ceil(qm.Q["calibration_window_days"] / 30), last, freq="M"))
     preds = walk_forward.interval_predictions(features, horizon, months, params,
                                               qt["lower_trees"], qt["upper_trees"])
-    return qm.rolling_margin(preds, until + pd.Timedelta(days=1))
+    preds["city"] = preds["station"].map(CITY_OF)
+    return {city: round(qm.rolling_margin(g, until + pd.Timedelta(days=1)), 4)
+            for city, g in preds.groupby("city")}
 
 
 def retrain_live(features: pd.DataFrame, folder=MODELS_DIR, today=None) -> dict:
@@ -48,10 +52,11 @@ def retrain_live(features: pd.DataFrame, folder=MODELS_DIR, today=None) -> dict:
         meta["horizons"][f"d{h}"] = {
             "rows": int(models["rows"]),
             "answers_until": f"{until:%Y-%m-%d}",
-            "margin_log": round(starting_margin(features, h, until), 4),
+            "margin_log": starting_margin(features, h, until),
         }
+        margins = ", ".join(f"{c} {m:+.3f}" for c, m in meta["horizons"][f"d{h}"]["margin_log"].items())
         print(f"D+{h}: refit on {models['rows']:,} rows (answers up to {until:%Y-%m-%d}), "
-              f"starting margin {meta['horizons'][f'd{h}']['margin_log']:+.3f}", flush=True)
+              f"starting margins {margins}", flush=True)
     save_meta(meta, folder / "live_meta.yaml")
     return meta
 

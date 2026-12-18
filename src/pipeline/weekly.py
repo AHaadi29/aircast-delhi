@@ -45,8 +45,9 @@ def feature_table(tables: dict[str, pd.DataFrame]) -> pd.DataFrame:
         festivals=pd.read_csv(CALENDAR_DIR / "festivals.csv"),
         periods=pd.read_csv(CALENDAR_DIR / "special_periods.csv"),
     )
-    covered = min(pd.Timestamp(tables["weather_daily"]["date"].max()),
-                  pd.Timestamp(tables["cams_daily"]["date"].max()))
+    # the newest day that EVERY city's weather and CAMS reach
+    covered = min(pd.Timestamp(tables["weather_daily"].groupby("city")["date"].max().min()),
+                  pd.Timestamp(tables["cams_daily"].groupby("city")["date"].max().min()))
     rows = rows[rows["target"].notna() & (rows["target_date"] <= covered)]
     return rows.reset_index(drop=True)
 

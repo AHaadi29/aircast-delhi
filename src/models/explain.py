@@ -17,6 +17,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from src.config import ACTIVE_CITIES, CITY_OF, FIRE_CITIES
 from src.models.train import _x
 
 # group -> (columns, column whose value is shown, plain name, unit)
@@ -84,6 +85,11 @@ def explain(model, rows: pd.DataFrame, **kw) -> pd.DataFrame:
     """For each row: the model's average (µg/m³), the forecast, and its reasons."""
     values, base = shap_log(model, rows)
     grouped = group_shap(values)
+    # Cities the crop-fire smoke doesn't reach (Mumbai) have no fire clues; the model's push
+    # for "no fire data" is really "this is that city", so it goes to the station group.
+    no_smoke = ~rows["station"].astype(str).map(CITY_OF).fillna(ACTIVE_CITIES[0]).isin(FIRE_CITIES)
+    grouped.loc[no_smoke, "station"] += grouped.loc[no_smoke, "fires"]
+    grouped.loc[no_smoke, "fires"] = 0.0
     out = pd.DataFrame(index=rows.index)
     out["average"] = np.expm1(base)
     out["forecast"] = np.expm1(base + values.sum(axis=1))

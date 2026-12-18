@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from src.config import SETTINGS
+from src.config import ACTIVE_CITIES, CITY_OF, SETTINGS
 from src.features.build import build_features
 from src.models import explain
 from src.models import quantile as qm
@@ -26,6 +26,8 @@ def feature_rows(issue_date, data: dict) -> pd.DataFrame:
     """One row per station x horizon for forecasts issued at 6 AM on `issue_date`."""
     issue = pd.Timestamp(issue_date)
     daily = data["daily"]
+    if daily.empty and data["hourly"].empty:      # no PM2.5 came in at all: nothing to forecast from
+        return pd.DataFrame(columns=["station", "issue_date", "horizon"])
     stations = sorted(set(daily["station"]) | set(data["hourly"]["station"]))
     # An empty row for the issue date itself makes the date grid reach today, so
     # "yesterday" is always yesterday even if yesterday's mean is missing everywhere.
@@ -50,6 +52,12 @@ def calibration_margin(verified: pd.DataFrame | None, horizon: int, issue_date, 
     return fallback, "retrain-time"
 
 
+def starting_margin(meta: dict, horizon: int, city: str) -> float:
+    """Retrain-time margin for one city (older live_meta files have one number for all)."""
+    m = meta["horizons"][f"d{horizon}"]["margin_log"]
+    return float(m.get(city, 0.0)) if isinstance(m, dict) else float(m)
+
+
 def make_forecasts(issue_date, data: dict, models: dict[int, dict], meta: dict,
                    verified: pd.DataFrame | None = None) -> tuple[pd.DataFrame, list[str]]:
     """Forecast, 80% range, AQI, category and reasons for every station and horizon."""
@@ -60,11 +68,16 @@ def make_forecasts(issue_date, data: dict, models: dict[int, dict], meta: dict,
         if r.empty:
             continue
         m = models[h]
-        fallback = meta["horizons"][f"d{h}"]["margin_log"]
-        margin, source = calibration_margin(verified, h, issue_date, fallback)
-        notes.append(f"D+{h} range margin {margin:+.3f} ({source})")
+        # the range margin is set per city, from that city's own recent misses
+        city = r["station"].map(CITY_OF).fillna(ACTIVE_CITIES[0])
+        margin = pd.Series(0.0, index=r.index)
+        for c in city.unique():
+            v = None if verified is None or verified.empty else verified[
+                verified["station"].map(CITY_OF).fillna(ACTIVE_CITIES[0]) == c]
+            margin[city == c], source = calibration_margin(v, h, issue_date, starting_margin(meta, h, c))
+            notes.append(f"D+{h} {c} range margin {margin[city == c].iloc[0]:+.3f} ({source})")
         lo, hi = qm.raw_interval(m["low"], m["high"], r)
-        rng = qm.interval(lo, hi, margin, r.index)
+        rng = qm.interval(lo, hi, margin.to_numpy(), r.index)
         pm25 = predict_lightgbm(m["lightgbm"], r)
         why = explain.explain(m["lightgbm"], r)
         out.append(pd.DataFrame({

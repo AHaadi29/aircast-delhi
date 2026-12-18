@@ -5,7 +5,7 @@ timezone: Asia/Kolkata          # everything is converted to IST during cleaning
 
 # Which cities the pipeline runs for. Cities and their stations are defined
 # in config/stations.yaml. Start with Delhi; add more later by listing them here.
-active_cities: [delhi]
+active_cities: [delhi, mumbai]
 
 # History we train on (2019 onward gives several winters, incl. the 2020 lockdown)
 history_start: "2019-01-01"
@@ -44,6 +44,13 @@ cleaning:
   pm25_min: 0
   pm25_max: 1000
   drop_zero_readings: true      # exactly 0 means the sensor was offline, not clean air
+  # Exact values some instruments send when they are over-range or faulty. Mumbai's sensors
+  # report thousands of readings at exactly 985 (their ceiling), often flipping 0 <-> 985 in
+  # the same hour; Worli also sends 999.99. Delhi has 2 readings at 985 in its whole history.
+  error_values: [985, 999.99]
+  # If a sensor sends an error code (0 or an error value) during an hour, drop ALL its readings
+  # in that hour: Sion flipped 0 <-> 985 for days with odd values in between. Delhi loses <1%.
+  drop_tainted_hours: true
   max_gap_hours_to_fill: 3
   min_valid_hours_per_day: 16
   stuck_sensor_hours: 12
@@ -93,6 +100,8 @@ pipeline:
   calibration_min_verified: 30  # live misses needed (per horizon, last 90 days) before they
                                 # replace the retrain-time calibration margin
   db: forecasts/forecasts.db    # every forecast, the real values, and the errors
+  openaq_retries: 4             # OpenAQ allows ~60 requests a minute; 16 stations can hit it (HTTP 429)
+  openaq_retry_wait_s: 20       # wait this long (or what the server says) before trying again
 
 # The weekly retrain (src/pipeline/weekly.py, guide 12.2): champion vs challenger
 weekly_retrain:

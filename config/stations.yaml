@@ -14,6 +14,7 @@ cities:
     lat: 28.61          # city centre: used for weather + CAMS requests
     lon: 77.21
     climate_note: "Inland, crop-fire smoke from Punjab/Haryana, winter inversions"
+    crop_fire_smoke: true   # use the Punjab/Haryana fire features (settings: fire_bbox)
     # OpenCity dataset holding CPCB's own station files (fills the OpenAQ gap in 2024)
     opencity_dataset: delhi-hourly-air-quality-reports
     stations:
@@ -80,7 +81,58 @@ cities:
     lat: 19.076
     lon: 72.878
     climate_note: "Coastal: sea breeze clears air by day; monsoon washes it out"
-    stations: []
+    crop_fire_smoke: false  # Punjab's smoke doesn't reach Mumbai: fire features left empty
+    # Picked 2026-12-19 from config/openaq_candidates_mumbai.csv: still reporting, history
+    # since 2019-20 on one OpenAQ id (no stitching), and a mix of coast, inland, traffic, industry.
+    stations:
+      - key: colaba
+        name: Colaba
+        lat: 18.9100
+        lon: 72.8200
+        openaq_id: 6927
+        why_chosen: "Southern tip, sea on three sides: the 'cleaner' reference"
+      - key: worli
+        name: Siddharth Nagar-Worli
+        lat: 19.0001
+        lon: 72.8140
+        openaq_id: 6959
+        why_chosen: "West coast, dense residential, first to get the sea breeze"
+      - key: sion
+        name: Sion
+        lat: 19.0470
+        lon: 72.8746
+        openaq_id: 6967
+        why_chosen: "Central traffic junction (Sion circle, Eastern Express Highway)"
+      - key: kurla
+        name: Kurla
+        lat: 19.0863
+        lon: 72.8888
+        openaq_id: 6945
+        why_chosen: "Dense central suburb: traffic, small industry, railway hub"
+      - key: andheri_east
+        name: Chakala-Andheri East
+        lat: 19.1107
+        lon: 72.8608
+        openaq_id: 12024
+        why_chosen: "Near the airport and the Andheri commercial district"
+      - key: powai
+        name: Powai
+        lat: 19.1375
+        lon: 72.9151
+        openaq_id: 6956
+        why_chosen: "Inland, between the hills and Powai lake: less sea breeze"
+      - key: borivali
+        name: Borivali East
+        lat: 19.2275
+        lon: 72.8644
+        openaq_id: 6965
+        why_chosen: "North, next to Sanjay Gandhi National Park"
+      - key: mahape
+        name: Mahape, Navi Mumbai
+        lat: 19.1135
+        lon: 73.0090
+        openaq_id: 6943
+        why_chosen: "Navi Mumbai industrial area (TTC MIDC), across the harbour"
   bengaluru:
     name: Bengaluru
     lat: 12.972
@@ -98,4 +150,5 @@ cities:
     lat: 26.847
     lon: 80.947
     climate_note: "Indo-Gangetic plain, downwind of crop fires, severe winters"
+    crop_fire_smoke: true
     stations: []
