@@ -26,9 +26,9 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import pandas as pd
-import requests
 
 from src.config import ACTIVE_CITIES, RAW_DIR, SETTINGS, get_city
+from src.ingest.open_meteo import get_json
 
 AIR_QUALITY_URL = "https://air-quality-api.open-meteo.com/v1/air-quality"
 CAMS = SETTINGS["cams"]
@@ -52,9 +52,7 @@ def _to_dataframe(payload: dict) -> pd.DataFrame:
 
 
 def _get(params: dict) -> pd.DataFrame:
-    response = requests.get(AIR_QUALITY_URL, params=params, timeout=60)
-    response.raise_for_status()  # turns HTTP errors into Python errors
-    return _to_dataframe(response.json())
+    return _to_dataframe(get_json(AIR_QUALITY_URL, params))
 
 
 def year_windows(start: date, end: date) -> list[tuple[int, date, date]]:

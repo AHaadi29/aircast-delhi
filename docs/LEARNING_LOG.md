@@ -859,3 +859,22 @@ behave differently, check your uncertainty per group, not only overall.
 
 **Interview check:** *"Your Delhi model works. How would you know whether it works in a new city, and what
 would you change?"*
+
+## Retries for the weather and CAMS downloads (2026-12-20)
+
+**Files:** `src/ingest/open_meteo.py` (new), `src/ingest/{weather,cams}.py`, `config/settings.yaml`
+(`open_meteo`), `tests/test_open_meteo.py`.
+
+**What:** weather and CAMS requests now go through one helper that tries up to 3 times, waiting 10 s and then
+20 s in between.
+
+**Why:** on the first live two-city run (19 Dec) Mumbai's CAMS request timed out once, and all 8 Mumbai stations
+were forecast without that clue. The run still finished and the dashboard showed a warning, as designed, but a
+second try would probably have got the data.
+
+**Concept: retry only what can pass by itself.** A timeout, a dropped connection, "too many requests" (429) or a
+server fault (5xx) may be gone in ten seconds. A "bad request" (400) is our own mistake: it fails every time, so
+we raise it at once. The waits grow so we don't hammer a server that is already struggling, and the number of
+tries is limited so the daily job can't hang.
+
+**Interview check:** *"An API your daily job depends on fails now and then. What do you do?"*

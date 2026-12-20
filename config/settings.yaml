@@ -93,6 +93,12 @@ models:
     # (widened or narrowed) on recent misses so it really covers 80%:
     calibration_window_days: 90 # look at how the ranges did over the last 90 known days
 
+# Open-Meteo requests, weather and CAMS (src/ingest/open_meteo.py)
+open_meteo:
+  timeout_s: 60                 # give up on one try after this long
+  tries: 3                      # then try again, this many tries in total
+  retry_wait_s: 10              # wait 10 s after the first failure, 20 s after the second
+
 # The daily pipeline (src/pipeline/daily.py)
 pipeline:
   pm25_history_days: 10         # days of recent PM2.5 fetched each morning (lags + roll7 need 8)

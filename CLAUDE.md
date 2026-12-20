@@ -144,6 +144,9 @@ explain in interviews as if he built it himself. So:
   - Test window: shared model Mumbai 10.5/11.3/11.7 vs persistence 11.3/12.9/14.0; Delhi 20.3/21.5/21.7
     (was 20.1/20.9/21.2). Delhi's test year has now been looked at twice: still don't tune on it.
   - `scripts/two_city_test.py` needs Mumbai raw data (`data/raw/openaq/<mumbai station>`), only in this worktree.
+- **First live two-city run checked (issue date 2026-12-19):** 16/16 stations, Mumbai on the dashboard; Mumbai's CAMS
+  request timed out, so since 2026-12-20 weather and CAMS go through `src/ingest/open_meteo.py` (3 tries; `pytest -q` → 147 passed).
+  Streamlit puts the app to sleep when nobody visits: open it and click the wake-up button before sharing it.
 - **Full start-to-end walkthrough written 2026-12-18: `docs/WALKTHROUGH.md`** (tools and why, every phase,
   one forecast traced end to end, numbers cheat sheet, bug stories, limitations, interview Q&A). First live
   check (issued 15 Dec for 16 Dec): model MAE 17.5 vs persistence 100.2, 8/8 inside the range.

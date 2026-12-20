@@ -16,9 +16,9 @@ from __future__ import annotations
 from datetime import date
 
 import pandas as pd
-import requests
 
 from src.config import ACTIVE_CITIES, RAW_DIR, SETTINGS, get_city
+from src.ingest.open_meteo import get_json
 
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
@@ -47,9 +47,7 @@ def fetch_weather_history(start: str, end: str, city: str = "delhi") -> pd.DataF
         "hourly": ",".join(SETTINGS["weather_variables"]),
         "timezone": SETTINGS["timezone"],  # ask for IST directly
     }
-    response = requests.get(ARCHIVE_URL, params=params, timeout=60)
-    response.raise_for_status()  # turns HTTP errors into Python errors
-    return _to_dataframe(response.json())
+    return _to_dataframe(get_json(ARCHIVE_URL, params))
 
 
 def fetch_weather_forecast(city: str = "delhi", days: int = 4) -> pd.DataFrame:
@@ -62,9 +60,7 @@ def fetch_weather_forecast(city: str = "delhi", days: int = 4) -> pd.DataFrame:
         "forecast_days": days,
         "timezone": SETTINGS["timezone"],
     }
-    response = requests.get(FORECAST_URL, params=params, timeout=60)
-    response.raise_for_status()
-    return _to_dataframe(response.json())
+    return _to_dataframe(get_json(FORECAST_URL, params))
 
 
 def download_history_to_parquet(start: str, end: str | None = None) -> None:
